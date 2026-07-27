@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
+
+from backend.utils.candidates import load_candidates
+from backend.utils.interviews import load_interviews
+from utils.analytics import department_breakdown
+from utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
 
 
 def _apply_page_style() -> None:
@@ -76,26 +82,65 @@ def _render_header() -> None:
     )
 
 
+def _report_sources() -> dict[str, pd.DataFrame]:
+    """Load the dataframes used by the export cards."""
+    candidates = load_candidates()
+    interviews = load_interviews()
+    departments = department_breakdown(candidates)
+    return {
+        "Candidate Pipeline Report": candidates,
+        "Interview Feedback Report": interviews,
+        "Department Hiring Report": departments,
+    }
+
+
+def _render_export_card(title: str, description: str, df: pd.DataFrame, basename: str) -> None:
+    """Render a report card with download buttons for the available formats."""
+    st.markdown(
+        f'<div class="hf-report-card">'
+        f'<div class="hf-report-title">{title}</div>'
+        f'<div class="hf-report-description">{description}</div>',
+        unsafe_allow_html=True,
+    )
+
+    formats = dataframe_export_bundle(df, basename=basename, title=title, subtitle=description)
+    button_columns = st.columns(len(formats))
+    for column, (format_name, payload) in zip(button_columns, formats.items()):
+        file_name, data, mime = payload
+        with column:
+            st.download_button(
+                label=f"Download {format_name.upper()}",
+                data=data,
+                file_name=file_name,
+                mime=mime,
+                use_container_width=True,
+            )
+
+    if not has_openpyxl() or not has_reportlab():
+        supported = ["CSV"]
+        if has_openpyxl():
+            supported.append("Excel")
+        if has_reportlab():
+            supported.append("PDF")
+        st.caption(f"Available exports: {', '.join(supported)}")
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
 def render_page() -> None:
     _apply_page_style()
     _render_header()
-    st.caption("Reporting views are prepared for future export logic and live business data.")
+    st.caption("Use the buttons below to export live report data in CSV, Excel, or PDF format.")
 
-    st.info("No report data available. Report generation will appear after backend integration.")
-
-    for title, details in [
-        ("Candidate Pipeline Report", "Summarize candidate progress and stage performance."),
-        ("Interview Feedback Report", "Review interview outcomes and ratings once available."),
-        ("Department Hiring Report", "Track department-level hiring trends and capacity."),
-    ]:
-        st.markdown(
-            f'<div class="hf-report-card">'
-            f'<div class="hf-report-title">{title}</div>'
-            f'<div class="hf-report-description">{details}</div>'
-            '<div class="hf-button-disabled">Export report</div>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
+    report_sources = _report_sources()
+    for title, df in report_sources.items():
+        if title == "Candidate Pipeline Report":
+            description = "Summarize candidate progress and stage performance."
+        elif title == "Interview Feedback Report":
+            description = "Review interview outcomes, ratings, and reviewer patterns."
+        else:
+            description = "Track department-level hiring balance and capacity."
+        _render_export_card(title, description, df, basename=title)
 
 
 if __name__ == "__main__":

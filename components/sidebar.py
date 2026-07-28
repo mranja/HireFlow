@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 import streamlit as st
 
-PAGE_OPTIONS = [
+from components.filters import GlobalFilterOptions, render_global_filters
+
+PAGE_OPTIONS = (
     "Dashboard",
+    "Candidates",
+    "Interviews",
+    "Departments",
     "Analytics",
-]
+    "Reports",
+)
 
 
-def render_sidebar() -> str:
-    """Render the global HireFlow sidebar navigation."""
+def render_sidebar(
+    filter_options: GlobalFilterOptions | Mapping[str, Sequence[object]] | None = None,
+) -> str:
+    """Render persistent navigation and the shared global filter panel."""
     with st.sidebar:
         st.title("HireFlow Analytics")
         st.caption("Recruitment analytics workspace")
@@ -23,7 +33,5 @@ def render_sidebar() -> str:
             key="hireflow_sidebar_nav",
         )
         st.divider()
-        st.markdown(
-            "Use the sidebar to switch between the main HR analytics views."
-        )
+        render_global_filters(filter_options)
     return selected_page

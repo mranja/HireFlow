@@ -5,11 +5,15 @@ from __future__ import annotations
 import streamlit as st
 
 from components.sidebar import render_sidebar
-from pages import Analytics, Dashboard
+from pages import Analytics, Candidates, Dashboard, Departments, Interviews, Reports
 
 PAGE_ROUTES = {
     "Dashboard": Dashboard.render_page,
+    "Candidates": Candidates.render_page,
+    "Interviews": Interviews.render_page,
+    "Departments": Departments.main,
     "Analytics": Analytics.render_page,
+    "Reports": Reports.render_page,
 }
 
 

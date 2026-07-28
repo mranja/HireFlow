@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from components.filters import render_filter_context
 from backend.utils.candidates import load_candidates
 from backend.utils.interviews import load_interviews
 from utils.analytics import department_breakdown
@@ -130,6 +131,7 @@ def _render_export_card(title: str, description: str, df: pd.DataFrame, basename
 def render_page() -> None:
     _apply_page_style()
     _render_header()
+    render_filter_context()
     st.caption("Use the buttons below to export live report data in CSV, Excel, or PDF format.")
 
     report_sources = _report_sources()

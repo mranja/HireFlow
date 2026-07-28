@@ -7,6 +7,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from components.filters import render_filter_context
 
 DEPARTMENT_COLUMNS = [
     "Department Name",
@@ -394,6 +395,7 @@ def main() -> None:
     """Render the Department Management page."""
     _apply_page_style()
     _render_header()
+    render_filter_context()
     _render_summary_metrics()
     st.divider()
     _render_toolbar()

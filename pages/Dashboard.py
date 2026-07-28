@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
 
 
@@ -217,6 +218,7 @@ def render_page() -> None:
     """Render the dashboard layout with placeholder sections for future integration."""
     _apply_page_style()
     _render_header()
+    render_filter_context()
     st.divider()
 
     st.markdown('<div class="hf-section-title">KPI Overview</div>', unsafe_allow_html=True)

@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 
 import pandas as pd
+import streamlit as st
 
 from HireFlow.backend.utils.constants import (
     DROP_OFF_REASONS,
@@ -50,6 +51,15 @@ CREATE TABLE IF NOT EXISTS candidates (
 )
 """
 
+_CANDIDATE_INDEXES_SQL: list[str] = [
+    "CREATE INDEX IF NOT EXISTS idx_candidates_department ON candidates (department);",
+    "CREATE INDEX IF NOT EXISTS idx_candidates_status ON candidates (status);",
+    "CREATE INDEX IF NOT EXISTS idx_candidates_current_stage ON candidates (current_stage);",
+    "CREATE INDEX IF NOT EXISTS idx_candidates_applied_date ON candidates (applied_date);",
+    "CREATE INDEX IF NOT EXISTS idx_candidates_recruiter ON candidates (recruiter);",
+    "CREATE INDEX IF NOT EXISTS idx_candidates_dept_status ON candidates (department, status);",
+]
+
 
 class CandidateNotFoundError(Exception):
     """Raised when a candidate_id does not exist."""
@@ -73,9 +83,11 @@ def _get_connection():
 
 
 def init_db() -> None:
-    """Initialize the SQLite database."""
+    """Initialize the SQLite database and create performance indexes."""
     with _get_connection() as conn:
         conn.execute(CANDIDATES_TABLE_SQL)
+        for index_sql in _CANDIDATE_INDEXES_SQL:
+            conn.execute(index_sql)
 
 
 def _row_exists(conn: sqlite3.Connection, candidate_id: str) -> bool:
@@ -87,6 +99,7 @@ def _row_exists(conn: sqlite3.Connection, candidate_id: str) -> bool:
     return row is not None
 
 
+@st.cache_data(ttl=30)
 def get_all_candidates() -> pd.DataFrame:
     """
     Return all candidates as a DataFrame with the same column names

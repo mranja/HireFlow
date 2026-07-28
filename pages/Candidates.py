@@ -11,6 +11,7 @@ import streamlit as st
 from components.filters import (
     department_filter,
     experience_filter,
+    render_filter_context,
     search_box,
     stage_filter,
     status_filter,
@@ -783,6 +784,7 @@ def render_page() -> None:
     """Render the complete Candidate Management module."""
     _apply_page_style()
     _render_header()
+    render_filter_context()
 
     success_message = st.session_state.pop("candidate_success", None)
     if success_message:

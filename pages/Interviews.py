@@ -11,7 +11,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from components.filters import DEPARTMENT_OPTIONS
+from components.filters import DEPARTMENT_OPTIONS, render_filter_context
 
 INTERVIEW_ROUNDS = [
     "Screening",
@@ -973,6 +973,7 @@ def render_page(
     """Render the complete Interview Feedback frontend module."""
     _apply_page_style()
     _render_header()
+    render_filter_context()
 
     interviews = _records_to_dataframe(interview_records)
     _render_summary_cards(interviews, summary_metrics)

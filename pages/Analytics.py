@@ -13,6 +13,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from components.filters import render_filter_context
 from components.charts import render_bar_chart
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
@@ -72,26 +73,6 @@ def _render_header() -> None:
     with action_column:
         st.caption("Last updated: Awaiting backend sync")
         st.button("Export", disabled=True, use_container_width=True, help="Exports will be enabled after backend integration.")
-
-
-def _render_filters() -> None:
-    """Render non-functional filters that are ready for backend wiring."""
-    st.markdown('<div class="hf-section-title">Filters</div>', unsafe_allow_html=True)
-    filter_columns = st.columns(6, gap="medium")
-    with filter_columns[0]:
-        st.selectbox("Interviewer", ["All Interviewers"], key="analytics_interviewer")
-    with filter_columns[1]:
-        st.selectbox("Department", ["All Departments"], key="analytics_department")
-    with filter_columns[2]:
-        st.selectbox("Interview Round", ["All Rounds", *INTERVIEW_ROUNDS], key="analytics_round")
-    with filter_columns[3]:
-        st.date_input("Date Range", value=(None, None), key="analytics_date_range")
-    with filter_columns[4]:
-        st.selectbox("Interview Outcome", ["All Outcomes", "Selected", "Rejected", "Pending"], key="analytics_outcome")
-    with filter_columns[5]:
-        st.write("")
-        st.button("Reset Filters", disabled=True, use_container_width=True, help="Filter actions will be enabled after backend integration.")
-    st.caption("Filters are display-only placeholders until interview analytics data is connected.")
 
 
 def _build_kpis() -> list[dict[str, Any]]:
@@ -190,8 +171,7 @@ def render_page() -> None:
     """Render the backend-ready interview analytics dashboard."""
     _apply_page_style()
     _render_header()
-    st.divider()
-    _render_filters()
+    render_filter_context()
     st.divider()
     st.markdown('<div class="hf-section-title">KPI Summary</div>', unsafe_allow_html=True)
     render_kpi_grid(_build_kpis(), columns=3)

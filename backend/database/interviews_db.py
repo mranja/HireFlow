@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from typing import Any, Generator
 
 import pandas as pd
+import streamlit as st
 
 from HireFlow.backend.utils.constants import SQLITE_DB_PATH
 
@@ -43,7 +44,24 @@ CREATE TABLE IF NOT EXISTS interviews (
 )
 """
 
+_INTERVIEW_INDEXES_SQL: list[str] = [
+    "CREATE INDEX IF NOT EXISTS idx_interviews_candidate_id ON interviews (candidate_id);",
+    "CREATE INDEX IF NOT EXISTS idx_interviews_interviewer ON interviews (interviewer);",
+    "CREATE INDEX IF NOT EXISTS idx_interviews_date ON interviews (date);",
+    "CREATE INDEX IF NOT EXISTS idx_interviews_result ON interviews (result);",
+    "CREATE INDEX IF NOT EXISTS idx_interviews_round ON interviews (round);",
+]
 
+
+def init_interviews_db() -> None:
+    """Ensure the interviews table and its performance indexes exist."""
+    with _get_connection() as conn:
+        conn.execute(INTERVIEWS_TABLE_SQL)
+        for index_sql in _INTERVIEW_INDEXES_SQL:
+            conn.execute(index_sql)
+
+
+@st.cache_data(ttl=30)
 def get_all_interviews() -> pd.DataFrame:
     """Return all interviews as a DataFrame."""
     with _get_connection() as conn:
@@ -81,6 +99,7 @@ def get_all_interviews() -> pd.DataFrame:
     return pd.DataFrame(interviews)
 
 
+@st.cache_data(ttl=30)
 def get_interviews_for_candidate(candidate_id: str) -> pd.DataFrame:
     """Return all interviews for a specific candidate."""
     with _get_connection() as conn:

@@ -7,6 +7,7 @@ from typing import Final
 
 import numpy as np
 import pandas as pd
+import streamlit as st
 
 from utils.constants import ALL_FILTER_OPTION
 
@@ -127,6 +128,7 @@ def _add_period_column(df: pd.DataFrame, date_column: str, freq: str) -> pd.Data
 	return frame
 
 
+@st.cache_data(ttl=60)
 def department_breakdown(
 	df: pd.DataFrame,
 	department_column: str = "Department",
@@ -217,6 +219,7 @@ def compare_departments(
 	return comparison[["Department", "Metric", "Share", "Delta vs Baseline"]]
 
 
+@st.cache_data(ttl=60)
 def outcome_distribution(
 	df: pd.DataFrame,
 	outcome_column: str = "Status",
@@ -257,6 +260,7 @@ def outcome_distribution(
 	return distribution.reset_index(drop=True)
 
 
+@st.cache_data(ttl=60)
 def trend_over_time(
 	df: pd.DataFrame,
 	date_column: str = "Applied Date",
@@ -316,6 +320,7 @@ def trend_over_time(
 	return trend
 
 
+@st.cache_data(ttl=60)
 def interviewer_performance(
 	df: pd.DataFrame,
 	interviewer_column: str = "Interviewer",
@@ -395,6 +400,7 @@ def interviewer_performance(
 	}
 
 
+@st.cache_data(ttl=60)
 def summarize_recruitment_metrics(
 	df: pd.DataFrame,
 	*,

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import pandas as pd
+import streamlit as st
 
 from utils.constants import (
     ALL_FILTER_OPTION,
@@ -47,6 +48,7 @@ def _normalise_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     return normalised
 
 
+@st.cache_data(ttl=30)
 def load_candidates(csv_path: Path = CANDIDATES_CSV_PATH) -> pd.DataFrame:
     """Load candidate records from CSV as a normalized dataframe."""
     _ensure_candidates_file(csv_path)

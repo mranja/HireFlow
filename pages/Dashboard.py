@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
+from components.ui import apply_design_system
 
 
 def _apply_page_style() -> None:
@@ -76,11 +77,11 @@ def _apply_page_style() -> None:
 
 def _render_header() -> None:
     st.markdown('<div class="hf-breadcrumb">Home &gt; Dashboard</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hf-page-title">Dashboard</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hf-page-title">Recruitment Analytics</div>', unsafe_allow_html=True)
     st.markdown(
         (
             '<div class="hf-page-subtitle">'
-            'A polished, enterprise-ready view of hiring health and people operations.'
+            'Track your hiring performance and pipeline efficiency.'
             '</div>'
         ),
         unsafe_allow_html=True,
@@ -217,6 +218,7 @@ def _render_activity_sections() -> None:
 def render_page() -> None:
     """Render the dashboard layout with placeholder sections for future integration."""
     _apply_page_style()
+    apply_design_system()
     _render_header()
     render_filter_context()
     st.divider()

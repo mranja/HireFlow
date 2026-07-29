@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from components.filters import DEPARTMENT_OPTIONS, render_filter_context
+from components.ui import apply_design_system
 
 INTERVIEW_ROUNDS = [
     "Screening",
@@ -972,6 +973,7 @@ def render_page(
 ) -> None:
     """Render the complete Interview Feedback frontend module."""
     _apply_page_style()
+    apply_design_system()
     _render_header()
     render_filter_context()
 

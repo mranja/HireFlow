@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from components.sidebar import render_sidebar
+from components.ui import apply_design_system, render_topbar
 from pages import Analytics, Candidates, Dashboard, Departments, Interviews, Reports
 
 PAGE_ROUTES = {
@@ -23,8 +24,10 @@ def main() -> None:
         page_title="HireFlow Analytics",
         layout="wide",
     )
+    apply_design_system()
 
     selected_page = render_sidebar()
+    render_topbar()
     page_handler = PAGE_ROUTES.get(selected_page)
     if page_handler is None:
         st.info("Select a page from the sidebar to continue.")

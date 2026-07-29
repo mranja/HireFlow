@@ -12,8 +12,8 @@ from typing import Any, Mapping
 
 import pandas as pd
 
-from HireFlow.backend.utils.candidates import load_candidates
-from HireFlow.backend.utils.constants import (
+from backend.utils.candidates import load_candidates
+from backend.utils.constants import (
     CANDIDATES_CSV_PATH,
     INTERVIEW_COLUMNS,
     INTERVIEW_RESULTS,
@@ -57,12 +57,15 @@ def load_interviews(csv_path: Path = INTERVIEWS_CSV_PATH) -> pd.DataFrame:
     """Load interview records from CSV as a normalized dataframe."""
     _ensure_interviews_file(csv_path)
 
-    df = pd.read_csv(
-        csv_path,
-        dtype={
-            col: "string" for col in INTERVIEW_COLUMNS if col != "Rating"
-        },
-    )
+    try:
+        df = pd.read_csv(
+            csv_path,
+            dtype={
+                col: "string" for col in INTERVIEW_COLUMNS if col != "Rating"
+            },
+        )
+    except pd.errors.EmptyDataError:
+        df = pd.DataFrame(columns=INTERVIEW_COLUMNS)
     return _normalise_dataframe(df)
 
 

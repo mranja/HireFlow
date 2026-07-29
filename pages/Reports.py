@@ -1,148 +1,172 @@
-﻿"""Reports page for HireFlow Analytics."""
+"""Executive reporting workspace for HireFlow Analytics."""
 
 from __future__ import annotations
+
+from datetime import datetime
 
 import pandas as pd
 import streamlit as st
 
-from components.filters import render_filter_context
 from backend.utils.candidates import load_candidates
 from backend.utils.interviews import load_interviews
+from components.charts import render_bar_chart, render_pie_chart
+from components.filters import render_filter_context
+from components.metrics import render_kpi_grid
+from components.pagination import paginate_dataframe
+from components.ui import apply_design_system, render_page_header
 from utils.analytics import department_breakdown
 from utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
 
 
-def _apply_page_style() -> None:
-    st.markdown(
-        """
-        <style>
-        .block-container {
-            max-width: 1440px;
-            padding-top: 1.5rem;
-            padding-bottom: 2.5rem;
-        }
-        .hf-breadcrumb {
-            color: #667085;
-            font-size: 0.92rem;
-            margin-bottom: 0.35rem;
-        }
-        .hf-page-title {
-            color: #101828;
-            font-size: 2.1rem;
-            font-weight: 700;
-            margin-bottom: 0.35rem;
-        }
-        .hf-page-subtitle {
-            color: #475467;
-            font-size: 1rem;
-            margin-bottom: 1rem;
-        }
-        .hf-report-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 1.25rem;
-            margin-bottom: 1rem;
-        }
-        .hf-report-title {
-            color: #101828;
-            font-size: 1rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-        .hf-report-description {
-            color: #475467;
-            font-size: 0.95rem;
-            line-height: 1.6;
-            margin-bottom: 1rem;
-        }
-        .hf-button-disabled {
-            background: #e2e8f0;
-            border: none;
-            border-radius: 8px;
-            color: #475467;
-            padding: 0.75rem 1rem;
-            cursor: not-allowed;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def _render_header() -> None:
-    st.markdown('<div class="hf-breadcrumb">Dashboard &gt; Reports</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hf-page-title">Reports</div>', unsafe_allow_html=True)
-    st.markdown(
-        (
-            '<div class="hf-page-subtitle">'
-            'Report exports and insights will be enabled once backend reporting data is available.'
-            '</div>'
-        ),
-        unsafe_allow_html=True,
-    )
-
-
 def _report_sources() -> dict[str, pd.DataFrame]:
-    """Load the dataframes used by the export cards."""
+    """Load report data from the existing data access layer."""
     candidates = load_candidates()
     interviews = load_interviews()
-    departments = department_breakdown(candidates)
     return {
         "Candidate Pipeline Report": candidates,
         "Interview Feedback Report": interviews,
-        "Department Hiring Report": departments,
+        "Department Hiring Report": department_breakdown(candidates),
     }
 
 
-def _render_export_card(title: str, description: str, df: pd.DataFrame, basename: str) -> None:
-    """Render a report card with download buttons for the available formats."""
-    st.markdown(
-        f'<div class="hf-report-card">'
-        f'<div class="hf-report-title">{title}</div>'
-        f'<div class="hf-report-description">{description}</div>',
-        unsafe_allow_html=True,
-    )
+def _render_report_filters() -> bool:
+    """Render UI-only report controls while backend filtering remains pending."""
+    with st.container(border=True):
+        st.markdown("#### Report filters")
+        first_row = st.columns(4, gap="medium")
+        first_row[0].selectbox("Department", ["All departments"], disabled=True)
+        first_row[1].selectbox("Position", ["All positions"], disabled=True)
+        first_row[2].selectbox("Recruitment stage", ["All stages"], disabled=True)
+        first_row[3].selectbox("Interview outcome", ["All outcomes"], disabled=True)
+        second_row = st.columns([1, 1, 1, .7], gap="medium")
+        second_row[0].date_input("Date range", value=None, disabled=True)
+        second_row[1].selectbox("Candidate status", ["All statuses"], disabled=True)
+        with second_row[2]:
+            st.write("")
+            st.button("Reset filters", disabled=True, use_container_width=True)
+        with second_row[3]:
+            st.write("")
+            return st.button("Generate report", type="primary", use_container_width=True)
 
-    formats = dataframe_export_bundle(df, basename=basename, title=title, subtitle=description)
-    button_columns = st.columns(len(formats))
-    for column, (format_name, payload) in zip(button_columns, formats.items()):
+
+def _render_status() -> None:
+    """Display report preparation metadata without claiming a backend run."""
+    prepared_at = st.session_state.get("report_generated_at")
+    state = "Generated" if prepared_at else "Not generated"
+    generated_time = prepared_at.strftime("%d %b %Y, %I:%M %p") if prepared_at else "—"
+    status_cols = st.columns(4, gap="medium")
+    status_cols[0].metric("Report status", state)
+    status_cols[1].metric("Generated time", generated_time)
+    status_cols[2].metric("Prepared by", "Current user")
+    status_cols[3].metric("Report version", "Draft 1.0")
+    st.caption("Applied filters: global workspace selections are shown above; report-specific filters await backend integration.")
+
+
+def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
+    """Render an executive report preview from available application data."""
+    candidates = sources["Candidate Pipeline Report"]
+    interviews = sources["Interview Feedback Report"]
+    departments = sources["Department Hiring Report"]
+    st.markdown("#### Executive report preview")
+    render_kpi_grid(
+        [
+            {"title": "Candidates", "value": len(candidates), "icon": "◉", "subtitle": "Candidate records in the current source.", "trend_placeholder": "Live source", "status_color": "#315cf3"},
+            {"title": "Interviews", "value": len(interviews), "icon": "◌", "subtitle": "Interview feedback records available.", "trend_placeholder": "Live source", "status_color": "#7c3aed"},
+            {"title": "Departments", "value": len(departments), "icon": "□", "subtitle": "Departments represented in hiring data.", "trend_placeholder": "Live source", "status_color": "#0f766e"},
+        ],
+        columns=3,
+    )
+    section_cols = st.columns(2, gap="large")
+    with section_cols[0]:
+        st.markdown("#### Department summary")
+        if departments.empty:
+            st.info("No department summary is available yet.")
+        else:
+            st.dataframe(departments, hide_index=True, use_container_width=True, height=250)
+    with section_cols[1]:
+        st.markdown("#### Hiring & offer summary")
+        if candidates.empty:
+            st.info("No candidate data is available yet.")
+        else:
+            status_counts = candidates["Status"].value_counts().rename_axis("Status").reset_index(name="Candidates")
+            render_pie_chart(status_counts, "Status", "Candidates", title="Candidate status mix", height=250)
+
+    chart_cols = st.columns(2, gap="large")
+    with chart_cols[0]:
+        st.markdown("#### Recruitment funnel")
+        if candidates.empty:
+            st.info("Hiring funnel will appear when candidate records are available.")
+        else:
+            funnel = candidates["Current Stage"].value_counts().rename_axis("Stage").reset_index(name="Candidates")
+            render_bar_chart(funnel, "Stage", "Candidates", title="Candidates by stage", height=300, color="#315cf3")
+    with chart_cols[1]:
+        st.markdown("#### Interview & offer outcomes")
+        if interviews.empty or "Result" not in interviews:
+            st.info("Interview outcomes will appear when feedback is available.")
+        else:
+            outcomes = interviews["Result"].value_counts().rename_axis("Outcome").reset_index(name="Interviews")
+            render_bar_chart(outcomes, "Outcome", "Interviews", title="Interview outcomes", height=300, color="#18a77a")
+
+
+def _render_report_table(sources: dict[str, pd.DataFrame]) -> None:
+    """Render searchable report data with existing pagination controls."""
+    st.markdown("#### Report data")
+    report_name = st.selectbox("Report view", list(sources), key="report_view")
+    report_frame = sources[report_name]
+    search_term = st.text_input("Search report", placeholder="Search within the selected report")
+    if search_term and not report_frame.empty:
+        contains = report_frame.astype(str).apply(
+            lambda column: column.str.contains(search_term, case=False, na=False)
+        )
+        report_frame = report_frame.loc[contains.any(axis=1)]
+    if report_frame.empty:
+        st.info("No report rows match the current selection.")
+        return
+    page_frame, _ = paginate_dataframe(report_frame, page_key="report_current_page", page_size_key="report_page_size")
+    st.dataframe(page_frame, hide_index=True, use_container_width=True, height=360)
+
+
+def _render_export_panel(sources: dict[str, pd.DataFrame]) -> None:
+    """Keep the existing downloads and present future actions as UI placeholders."""
+    st.markdown("#### Export and delivery")
+    st.caption("Available exports use the existing report data. Emailing and scheduling are reserved for backend integration.")
+    selected_name = st.selectbox("Export source", list(sources), key="report_export_source")
+    source = sources[selected_name]
+    exports = dataframe_export_bundle(source, basename=selected_name, title=selected_name)
+    download_cols = st.columns(4, gap="medium")
+    for column, (format_name, payload) in zip(download_cols, exports.items()):
         file_name, data, mime = payload
         with column:
-            st.download_button(
-                label=f"Download {format_name.upper()}",
-                data=data,
-                file_name=file_name,
-                mime=mime,
-                use_container_width=True,
-            )
-
+            st.download_button(f"Export {format_name.upper()}", data, file_name, mime, use_container_width=True)
+    with download_cols[-1]:
+        st.button("Print report", disabled=True, use_container_width=True)
+    action_cols = st.columns(2, gap="medium")
+    action_cols[0].button("Email report", disabled=True, use_container_width=True)
+    action_cols[1].button("Schedule report", disabled=True, use_container_width=True)
     if not has_openpyxl() or not has_reportlab():
-        supported = ["CSV"]
-        if has_openpyxl():
-            supported.append("Excel")
-        if has_reportlab():
-            supported.append("PDF")
-        st.caption(f"Available exports: {', '.join(supported)}")
-
-    st.markdown("</div>", unsafe_allow_html=True)
+        st.caption("Additional export formats are enabled when their optional packages are installed.")
 
 
 def render_page() -> None:
-    _apply_page_style()
-    _render_header()
+    """Render the reporting workspace while retaining existing report exports."""
+    apply_design_system()
+    render_page_header("Reports", "Generate recruitment reports and export analytics.", "Reports")
+    st.caption("Last updated: awaiting the next backend reporting sync")
     render_filter_context()
-    st.caption("Use the buttons below to export live report data in CSV, Excel, or PDF format.")
-
-    report_sources = _report_sources()
-    for title, df in report_sources.items():
-        if title == "Candidate Pipeline Report":
-            description = "Summarize candidate progress and stage performance."
-        elif title == "Interview Feedback Report":
-            description = "Review interview outcomes, ratings, and reviewer patterns."
-        else:
-            description = "Track department-level hiring balance and capacity."
-        _render_export_card(title, description, df, basename=title)
+    generated = _render_report_filters()
+    if generated:
+        st.session_state["report_generated_at"] = datetime.now()
+    st.divider()
+    _render_status()
+    sources = _report_sources()
+    if "report_generated_at" not in st.session_state:
+        st.info("No report generated. Apply filters and click Generate report to prepare the preview.")
+        return
+    _render_preview(sources)
+    st.divider()
+    _render_report_table(sources)
+    st.divider()
+    _render_export_panel(sources)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from components.filters import render_filter_context
+from components.ui import apply_design_system
 
 DEPARTMENT_COLUMNS = [
     "Department Name",
@@ -394,6 +395,7 @@ def _render_action_panel() -> None:
 def main() -> None:
     """Render the Department Management page."""
     _apply_page_style()
+    apply_design_system()
     _render_header()
     render_filter_context()
     _render_summary_metrics()

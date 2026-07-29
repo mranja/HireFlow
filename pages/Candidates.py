@@ -18,6 +18,7 @@ from components.filters import (
 )
 from components.forms import candidate_form
 from components.pagination import paginate_dataframe
+from components.ui import apply_design_system
 from utils.candidates import load_candidates, save_candidate
 from utils.search import filter_candidates, get_experience_bucket, search_candidates
 
@@ -238,13 +239,13 @@ def _render_header() -> None:
         unsafe_allow_html=True,
     )
     st.markdown(
-        '<div class="hf-page-title">Candidate Management</div>',
+        '<div class="hf-page-title">Candidates</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
         (
             '<div class="hf-page-subtitle">'
-            "Search, filter, review, and manage recruitment pipeline candidates."
+            "Review candidate progress and keep your hiring pipeline moving."
             "</div>"
         ),
         unsafe_allow_html=True,
@@ -783,6 +784,7 @@ def _render_candidate_details(candidate: pd.Series) -> None:
 def render_page() -> None:
     """Render the complete Candidate Management module."""
     _apply_page_style()
+    apply_design_system()
     _render_header()
     render_filter_context()
 
@@ -806,14 +808,14 @@ def render_page() -> None:
     _render_add_candidate_panel()
 
     st.write("")
-    _render_summary_metrics(candidates, filtered_candidates)
-
-    st.write("")
     st.markdown(
         '<div class="hf-section-title">Candidate List</div>',
         unsafe_allow_html=True,
     )
     _render_candidate_table(filtered_candidates)
+
+    st.write("")
+    _render_summary_metrics(candidates, filtered_candidates)
 
     st.write("")
     st.markdown(

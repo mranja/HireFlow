@@ -17,6 +17,7 @@ from components.filters import render_filter_context
 from components.charts import render_bar_chart
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
+from components.ui import apply_design_system
 
 INTERVIEW_ROUNDS = (
     "HR Screening",
@@ -65,7 +66,7 @@ def _render_header() -> None:
     st.markdown('<div class="hf-breadcrumb">Dashboard &gt; Analytics</div>', unsafe_allow_html=True)
     title_column, action_column = st.columns([3.5, 1], gap="large")
     with title_column:
-        st.markdown('<div class="hf-page-title">Interview Analytics</div>', unsafe_allow_html=True)
+        st.markdown('<div class="hf-page-title">Recruitment Analytics</div>', unsafe_allow_html=True)
         st.markdown(
             '<div class="hf-page-subtitle">Monitor interviewer performance, interview outcomes, and feedback quality across the hiring process.</div>',
             unsafe_allow_html=True,
@@ -170,6 +171,7 @@ def _render_recommendations() -> None:
 def render_page() -> None:
     """Render the backend-ready interview analytics dashboard."""
     _apply_page_style()
+    apply_design_system()
     _render_header()
     render_filter_context()
     st.divider()

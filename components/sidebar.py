@@ -17,21 +17,45 @@ PAGE_OPTIONS = (
     "Reports",
 )
 
+PAGE_LABELS = {
+    "Dashboard": "▦  Dashboard",
+    "Candidates": "♟  Candidates",
+    "Interviews": "▣  Interviews",
+    "Departments": "▤  Departments",
+    "Analytics": "▥  Analytics",
+    "Reports": "▧  Reports",
+}
+
 
 def render_sidebar(
     filter_options: GlobalFilterOptions | Mapping[str, Sequence[object]] | None = None,
 ) -> str:
     """Render persistent navigation and the shared global filter panel."""
     with st.sidebar:
-        st.title("HireFlow Analytics")
-        st.caption("Recruitment analytics workspace")
+        st.markdown("# HireFlow")
+        st.caption("Recruitment Engine")
+        st.button(
+            "＋  Add Candidate",
+            type="primary",
+            use_container_width=True,
+            on_click=lambda: st.session_state.update(
+                hireflow_sidebar_nav="Candidates",
+                show_candidate_form=True,
+            ),
+        )
         st.divider()
         selected_page = st.radio(
             "Navigation",
             options=PAGE_OPTIONS,
             index=0,
             key="hireflow_sidebar_nav",
+            format_func=lambda page: PAGE_LABELS[page],
+            label_visibility="collapsed",
         )
         st.divider()
-        render_global_filters(filter_options)
+        with st.expander("Workspace filters"):
+            render_global_filters(filter_options)
+        st.markdown("<br><br>", unsafe_allow_html=True)
+        st.caption("?  Support")
+        st.caption("♧  Notifications")
     return selected_page

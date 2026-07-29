@@ -12,6 +12,9 @@ SEARCHABLE_COLUMNS = ("Name", "Email", "Phone", "Position")
 
 def search_candidates(df: pd.DataFrame, keyword: str) -> pd.DataFrame:
     """Search candidates by name, email, phone, or position."""
+    if df is None or df.empty:
+        return pd.DataFrame()
+
     search_term = str(keyword or "").strip()
     if not search_term:
         return df.copy()
@@ -70,6 +73,9 @@ def filter_candidates(
     statuses: Iterable[str] | None = None,
 ) -> pd.DataFrame:
     """Filter candidates by department, stage, experience, and status."""
+    if df is None or df.empty:
+        return pd.DataFrame()
+
     filtered = df.copy()
     selected_departments = _selected_values(departments)
     selected_stages = _selected_values(stages)

@@ -147,7 +147,7 @@ def dataframe_export_bundle(
     subtitle: str | None = None,
 ) -> dict[str, tuple[str, bytes, str]]:
     """Return a mapping of export format to download metadata."""
-    clean_name = basename.strip().replace(" ", "_").lower() or "hireflow_export"
+    clean_name = (str(basename or "").strip().replace(" ", "_").lower()) or "hireflow_export"
     frame = _ensure_dataframe(df)
     payloads: dict[str, tuple[str, bytes, str]] = {
         "csv": (

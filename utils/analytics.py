@@ -19,6 +19,11 @@ def _ensure_dataframe(df: pd.DataFrame) -> pd.DataFrame:
 	"""Return a defensive copy so callers keep their original frame intact."""
 	if df is None:
 		return pd.DataFrame()
+	if not isinstance(df, pd.DataFrame):
+		try:
+			return pd.DataFrame(df)
+		except (ValueError, TypeError):
+			return pd.DataFrame()
 	return df.copy()
 
 

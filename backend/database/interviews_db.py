@@ -140,7 +140,20 @@ def get_interviews_for_candidate(candidate_id: str) -> pd.DataFrame:
 
 
 def insert_interview(interview: dict[str, Any]) -> int:
-    """Insert an interview and return the inserted row ID."""
+    """Insert an interview and return the inserted row ID.
+
+    Raises:
+        TypeError: if interview is not a dict.
+        ValueError: if required fields (Candidate ID, Round, Interviewer) are missing.
+    """
+    if not isinstance(interview, dict):
+        raise TypeError("interview must be a dict.")
+
+    for required in ("Candidate ID", "Round", "Interviewer"):
+        value = interview.get(required)
+        if not value or not str(value).strip():
+            raise ValueError(f"{required} is required and cannot be empty.")
+
     with _get_connection() as conn:
         cursor = conn.execute(
             """
@@ -167,7 +180,17 @@ def insert_interview(interview: dict[str, Any]) -> int:
 
 
 def update_interview(interview_id: str, updates: dict[str, Any]) -> None:
-    """Update an existing interview."""
+    """Update an existing interview.
+
+    Raises:
+        ValueError: if interview_id is empty or no valid fields provided.
+    """
+    if not interview_id or not str(interview_id).strip():
+        raise ValueError("interview_id is required and cannot be empty.")
+
+    if not isinstance(updates, dict) or not updates:
+        raise ValueError("No valid fields provided to update.")
+
     _UPDATABLE_FIELDS = {
         "round", "interviewer", "rating", "recommendation",
         "comments", "strengths", "weaknesses", "date", "result",
@@ -193,7 +216,14 @@ def update_interview(interview_id: str, updates: dict[str, Any]) -> None:
 
 
 def delete_interview(interview_id: str) -> None:
-    """Delete an interview by ID."""
+    """Delete an interview by ID.
+
+    Raises:
+        ValueError: if interview_id is empty.
+    """
+    if not interview_id or not str(interview_id).strip():
+        raise ValueError("interview_id is required and cannot be empty.")
+
     with _get_connection() as conn:
         conn.execute(
             """

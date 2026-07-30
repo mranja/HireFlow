@@ -17,6 +17,7 @@ from components.filters import render_filter_context
 from components.charts import render_bar_chart
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
+from components.states import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
 INTERVIEW_ROUNDS = (
@@ -46,12 +47,7 @@ def _apply_page_style() -> None:
     st.markdown(
         """
         <style>
-        .block-container { max-width: 1440px; padding-top: 1.5rem; padding-bottom: 2.5rem; }
-        .hf-breadcrumb { color: #667085; font-size: 0.92rem; margin-bottom: 0.35rem; }
-        .hf-page-title { color: #101828; font-size: 2.1rem; font-weight: 700; margin-bottom: 0.35rem; }
-        .hf-page-subtitle { color: #475467; font-size: 1rem; margin-bottom: 0.85rem; }
-        .hf-section-title { color: #101828; font-size: 1.05rem; font-weight: 700; margin: 0.2rem 0 0.55rem; }
-        .hf-empty-state { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 14px; color: #475467; line-height: 1.6; padding: 1rem 1.1rem; }
+        .block-container { max-width: 1440px; }
         .hf-insight-card { background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.03); min-height: 106px; padding: 0.9rem 1rem; }
         .hf-insight-label { color: #667085; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 0.35rem; text-transform: uppercase; }
         .hf-insight-value { color: #101828; font-size: 1rem; font-weight: 700; }
@@ -117,24 +113,27 @@ def _normalize_performance_data(data: Sequence[Mapping[str, Any]] | None) -> pd.
     return dataframe.loc[:, PERFORMANCE_COLUMNS]
 
 
-def _render_empty_state() -> None:
-    st.markdown('<div class="hf-empty-state"><strong>No interview analytics available.</strong><br/>Waiting for backend integration.</div>', unsafe_allow_html=True)
+def _render_analytics_empty_state(height: int = 220) -> None:
+    render_empty_state(
+        "No interview analytics available.",
+        "Waiting for backend integration.",
+        icon="📈",
+        height=height,
+    )
 
 
 def _render_rating_chart(performance_data: pd.DataFrame) -> None:
-    st.markdown('<div class="hf-section-title">Average Rating by Interviewer</div>', unsafe_allow_html=True)
     if performance_data.empty:
-        _render_empty_state()
+        _render_analytics_empty_state()
         return
     render_bar_chart(performance_data, "Interviewer Name", "Average Rating", title="Average Rating by Interviewer", height=360, color="#2563eb", y_axis_title="Average Rating")
 
 
 def _render_round_outcome_chart(outcome_data: Sequence[Mapping[str, Any]] | None) -> None:
-    st.markdown('<div class="hf-section-title">Interview Outcome by Round</div>', unsafe_allow_html=True)
     dataframe = pd.DataFrame(outcome_data or [])
     required_columns = {"round", "selected", "rejected", "pending"}
     if dataframe.empty or not required_columns.issubset(dataframe.columns):
-        _render_empty_state()
+        _render_analytics_empty_state()
         return
     figure = go.Figure()
     for column, label, color in (("selected", "Selected", "#16a34a"), ("rejected", "Rejected", "#dc2626"), ("pending", "Pending", "#d97706")):
@@ -147,7 +146,7 @@ def _render_performance_table(performance_data: pd.DataFrame) -> None:
     st.markdown('<div class="hf-section-title">Interviewer Performance</div>', unsafe_allow_html=True)
     st.text_input("Search interviewers", placeholder="Search by interviewer, department, or status", disabled=True, key="analytics_performance_search")
     if performance_data.empty:
-        _render_empty_state()
+        _render_analytics_empty_state()
         return
     page_data, _ = paginate_dataframe(performance_data, page_key="analytics_performance_page", page_size_key="analytics_performance_page_size")
     st.dataframe(page_data, hide_index=True, use_container_width=True, height=380, column_config={"Rank": st.column_config.NumberColumn("Rank", format="%d"), "Average Rating": st.column_config.NumberColumn("Average Rating", format="%.1f"), "Selection Rate": st.column_config.NumberColumn("Selection Rate", format="%.1f %%")})
@@ -165,7 +164,11 @@ def _render_insights() -> None:
 
 def _render_recommendations() -> None:
     st.markdown('<div class="hf-section-title">Recommendations</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hf-empty-state">Recommendations will appear after interview performance and outcome data is connected.</div>', unsafe_allow_html=True)
+    render_empty_state(
+        "No recommendations yet.",
+        "Recommendations will appear after interview performance and outcome data is connected.",
+        icon="💡",
+    )
 
 
 def render_page() -> None:
@@ -175,14 +178,24 @@ def render_page() -> None:
     _render_header()
     render_filter_context()
     st.divider()
-    st.markdown('<div class="hf-section-title">KPI Summary</div>', unsafe_allow_html=True)
-    render_kpi_grid(_build_kpis(), columns=3)
-    performance_data = _normalize_performance_data(_get_interviewer_performance_data())
+
+    try:
+        with loading_scope("Loading analytics..."):
+            st.markdown('<div class="hf-section-title">KPI Summary</div>', unsafe_allow_html=True)
+            render_kpi_grid(_build_kpis(), columns=3)
+            performance_data = _normalize_performance_data(_get_interviewer_performance_data())
+    except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
+        render_error_state(
+            "Unable to load analytics",
+            "Something went wrong while preparing interview analytics.",
+        )
+        return
+
     st.divider()
-    left_chart, right_chart = st.columns(2, gap="large")
-    with left_chart:
+    rating_tab, outcome_tab = st.tabs(["Average Rating by Interviewer", "Interview Outcome by Round"])
+    with rating_tab:
         _render_rating_chart(performance_data)
-    with right_chart:
+    with outcome_tab:
         _render_round_outcome_chart(_get_round_outcome_data())
     st.divider()
     _render_performance_table(performance_data)

@@ -13,6 +13,7 @@ from components.charts import render_bar_chart, render_pie_chart
 from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
+from components.states import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system, render_page_header
 from utils.analytics import department_breakdown
 from utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
@@ -80,7 +81,7 @@ def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
     with section_cols[0]:
         st.markdown("#### Department summary")
         if departments.empty:
-            st.info("No department summary is available yet.")
+            render_empty_state("No department summary.", "No department summary is available yet.", icon="🏢", height=150)
         else:
             st.dataframe(departments, hide_index=True, use_container_width=True, height=250)
     with section_cols[1]:
@@ -158,9 +159,23 @@ def render_page() -> None:
         st.session_state["report_generated_at"] = datetime.now()
     st.divider()
     _render_status()
-    sources = _report_sources()
+
+    try:
+        with loading_scope("Fetching recruitment data..."):
+            sources = _report_sources()
+    except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
+        render_error_state(
+            "Unable to load reports",
+            "Something went wrong while preparing report data.",
+        )
+        return
+
     if "report_generated_at" not in st.session_state:
-        st.info("No report generated. Apply filters and click Generate report to prepare the preview.")
+        render_empty_state(
+            "No reports generated.",
+            "Apply filters and click Generate report to prepare the preview.",
+            icon="📄",
+        )
         return
     _render_preview(sources)
     st.divider()

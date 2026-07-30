@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from components.filters import render_filter_context
+from components.states import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
 DEPARTMENT_COLUMNS = [
@@ -52,38 +53,6 @@ def _apply_page_style() -> None:
         <style>
         .block-container {
             max-width: 1440px;
-            padding-bottom: 2.5rem;
-            padding-top: 1.5rem;
-        }
-        .hf-breadcrumb {
-            color: #667085;
-            font-size: 0.92rem;
-            margin-bottom: 0.25rem;
-        }
-        .hf-page-title {
-            color: #101828;
-            font-size: 2.1rem;
-            font-weight: 700;
-            line-height: 1.2;
-            margin-bottom: 0.35rem;
-        }
-        .hf-page-subtitle {
-            color: #475467;
-            font-size: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .hf-section-title {
-            color: #101828;
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin-bottom: 0.75rem;
-        }
-        .hf-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
-            padding: 1.25rem;
         }
         .hf-small-card {
             background: #ffffff;
@@ -116,21 +85,9 @@ def _apply_page_style() -> None:
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         }
-        .hf-table-placeholder {
-            border: 1px dashed #cbd5e1;
-            border-radius: 16px;
-            padding: 1.25rem;
-            background: #f8fafc;
-            color: #334155;
-            margin-top: 0.75rem;
-        }
         .hf-chart-placeholder {
-            background: #f8fafc;
-            border: 1px dashed #cbd5e1;
-            border-radius: 16px;
             min-height: 260px;
             padding: 1rem;
-            color: #475569;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -260,14 +217,10 @@ def _render_department_table() -> None:
 
     department_df = _empty_department_dataframe()
     if department_df.empty:
-        st.markdown(
-            (
-                '<div class="hf-table-placeholder">'
-                '<strong>No departments available.</strong> '
-                'Department records will appear here after backend integration.'
-                '</div>'
-            ),
-            unsafe_allow_html=True,
+        render_empty_state(
+            "No department data available.",
+            "Department records will appear here after backend integration.",
+            icon="🏢",
         )
         st.dataframe(department_df, hide_index=True, use_container_width=True)
         return
@@ -332,30 +285,18 @@ def _render_statistics_section() -> None:
     stat_cols = st.columns(2, gap="large")
     with stat_cols[0]:
         st.metric("Candidates per Department", "—")
-        st.markdown(
-            '<div class="hf-chart-placeholder">Chart placeholder for candidates per department</div>',
-            unsafe_allow_html=True,
-        )
+        render_empty_state("No chart data yet.", "Candidates per department will render here.", icon="📊", height=200)
     with stat_cols[1]:
         st.metric("Recruiters per Department", "—")
-        st.markdown(
-            '<div class="hf-chart-placeholder">Chart placeholder for recruiters per department</div>',
-            unsafe_allow_html=True,
-        )
+        render_empty_state("No chart data yet.", "Recruiters per department will render here.", icon="📊", height=200)
 
     stat_cols = st.columns(2, gap="large")
     with stat_cols[0]:
         st.metric("Open Positions", "—")
-        st.markdown(
-            '<div class="hf-chart-placeholder">Chart placeholder for open positions</div>',
-            unsafe_allow_html=True,
-        )
+        render_empty_state("No chart data yet.", "Open positions will render here.", icon="📊", height=200)
     with stat_cols[1]:
         st.metric("Hiring Progress", "—")
-        st.markdown(
-            '<div class="hf-chart-placeholder">Chart placeholder for hiring progress</div>',
-            unsafe_allow_html=True,
-        )
+        render_empty_state("No chart data yet.", "Hiring progress will render here.", icon="📊", height=200)
 
 
 def _render_activity_timeline() -> None:
@@ -398,7 +339,17 @@ def main() -> None:
     apply_design_system()
     _render_header()
     render_filter_context()
-    _render_summary_metrics()
+
+    try:
+        with loading_scope("Fetching recruitment data..."):
+            _render_summary_metrics()
+    except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
+        render_error_state(
+            "Unable to load departments",
+            "Something went wrong while preparing department metrics.",
+        )
+        return
+
     st.divider()
     _render_toolbar()
     _render_department_table()

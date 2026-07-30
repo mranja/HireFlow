@@ -39,11 +39,19 @@ def apply_design_system() -> None:
         .hf-page-subtitle { color: var(--hf-muted) !important; font-size: .96rem !important; margin-bottom: 1.15rem !important; }
         .hf-breadcrumb { display: none; }
         .hf-section-title { color: var(--hf-ink) !important; font-size: 1.02rem !important; font-weight: 700 !important; margin-bottom: .8rem !important; }
-        .hf-page-card, .hf-card, .hf-report-card, .hf-placeholder-card, .hf-small-card, .hf-insight-card, .hf-empty-state, .hf-table-placeholder, .hf-chart-placeholder { background: var(--hf-card) !important; border: 1px solid var(--hf-line) !important; border-radius: 12px !important; box-shadow: 0 1px 3px rgba(15,23,42,.035), 0 1px 2px rgba(15,23,42,.02) !important; }
-        .hf-empty-state, .hf-table-placeholder, .hf-chart-placeholder { border-style: dashed !important; color: var(--hf-muted) !important; }
+        .hf-page-card, .hf-card, .hf-report-card, .hf-placeholder-card, .hf-small-card, .hf-insight-card, .hf-empty-state, .hf-table-placeholder, .hf-chart-placeholder, .hf-loading-state, .hf-error-state { background: var(--hf-card) !important; border: 1px solid var(--hf-line) !important; border-radius: 12px !important; box-shadow: 0 1px 3px rgba(15,23,42,.035), 0 1px 2px rgba(15,23,42,.02) !important; }
+        .hf-empty-state, .hf-table-placeholder, .hf-chart-placeholder, .hf-loading-state { border-style: dashed !important; color: var(--hf-muted) !important; }
         .hf-placeholder-card { min-height: 210px !important; padding: 1.35rem !important; }
         .hf-card-title, .hf-report-title { color: var(--hf-ink) !important; font-weight: 700 !important; }
         .hf-card-text, .hf-report-description { color: var(--hf-muted) !important; }
+        .hf-empty-state, .hf-loading-state, .hf-error-state { align-items: center; display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-height: 140px; padding: 1.5rem 1.25rem; text-align: center; }
+        .hf-empty-icon { font-size: 1.6rem; margin-bottom: .35rem; }
+        .hf-empty-title, .hf-loading-text, .hf-error-title { color: var(--hf-ink) !important; font-size: .96rem !important; font-weight: 700 !important; }
+        .hf-empty-description, .hf-error-description { color: var(--hf-muted) !important; font-size: .87rem !important; line-height: 1.55; max-width: 420px; }
+        .hf-error-state { border-color: #f3c6c6 !important; background: #fff8f8 !important; }
+        .hf-error-icon { align-items: center; background: #fdeaea; border-radius: 50%; color: var(--hf-red); display: inline-flex; font-size: 1.2rem; height: 38px; justify-content: center; margin-bottom: .3rem; width: 38px; }
+        .hf-loading-spinner { animation: hf-spin 0.85s linear infinite; border: 3px solid var(--hf-soft); border-top-color: var(--hf-blue); border-radius: 50%; height: 26px; width: 26px; }
+        @keyframes hf-spin { to { transform: rotate(360deg); } }
         div[data-testid="stMetric"] { background: var(--hf-card) !important; border: 1px solid var(--hf-line) !important; border-radius: 12px !important; box-shadow: 0 1px 3px rgba(15,23,42,.035); padding: 1rem 1.15rem !important; }
         [data-testid="stMetricLabel"] { color: var(--hf-muted) !important; font-size: .72rem !important; font-weight: 700 !important; letter-spacing: .055em; text-transform: uppercase; }
         [data-testid="stMetricValue"] { color: var(--hf-ink) !important; font-feature-settings: "tnum"; }
@@ -59,7 +67,9 @@ def apply_design_system() -> None:
         [data-baseweb="tab"] { font-weight: 650; padding-left: .7rem; padding-right: .7rem; }
         [data-testid="stExpander"] { border: 1px solid var(--hf-line); border-radius: 12px; background: #fff; }
         hr { border-color: var(--hf-line) !important; margin: 1.65rem 0 !important; }
+        @media (max-width: 1100px) { .block-container { padding: 1.4rem 1.4rem 2.5rem !important; } div[data-testid="stMetric"] { padding: .85rem 1rem !important; } }
         @media (max-width: 900px) { .block-container { padding: 1.15rem 1rem 2rem !important; } .hf-shell-topbar { margin: -1.15rem -1rem 1.25rem; padding: 0 1rem; } .hf-shell-user { display: none; } .hf-shell-search { font-size: .82rem; } }
+        @media (max-width: 640px) { .hf-page-title { font-size: 1.3rem !important; } .hf-page-subtitle { font-size: .88rem !important; } .hf-shell-search { display: none; } .hf-placeholder-card, .hf-empty-state, .hf-loading-state, .hf-error-state { min-height: 120px !important; padding: 1rem !important; } div[data-testid="stMetric"] { min-height: auto; } }
         </style>
         """,
         unsafe_allow_html=True,

@@ -6,59 +6,18 @@ import streamlit as st
 
 from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
+from components.states import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
 
 def _apply_page_style() -> None:
+    """Apply the handful of Dashboard-specific styles not already covered by
+    the shared design system in ``components.ui.apply_design_system``.
+    """
     st.markdown(
         """
         <style>
-        .block-container {
-            max-width: 1440px;
-            padding-top: 1.5rem;
-            padding-bottom: 2.5rem;
-        }
-        .hf-breadcrumb {
-            color: #667085;
-            font-size: 0.92rem;
-            margin-bottom: 0.35rem;
-        }
-        .hf-page-title {
-            color: #101828;
-            font-size: 2.1rem;
-            font-weight: 700;
-            margin-bottom: 0.35rem;
-        }
-        .hf-page-subtitle {
-            color: #475467;
-            font-size: 1rem;
-            margin-bottom: 1rem;
-        }
-        .hf-section-title {
-            color: #101828;
-            font-size: 1rem;
-            font-weight: 700;
-            margin-bottom: 0.6rem;
-        }
-        .hf-placeholder-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 1.25rem;
-            min-height: 180px;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
-        }
-        .hf-card-title {
-            color: #101828;
-            font-size: 1rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-        .hf-card-text {
-            color: #475467;
-            font-size: 0.95rem;
-            line-height: 1.6;
-        }
+        .block-container { max-width: 1440px; }
         .hf-pill {
             display: inline-block;
             margin-top: 0.75rem;
@@ -171,48 +130,32 @@ def _render_analytics_placeholders() -> None:
 
         for column, (title, description) in zip(analytics_cols, placeholder_cards):
             with column:
-                st.markdown(
-                    f"""
-                    <div class="hf-placeholder-card">
-                        <div class="hf-card-title">{title}</div>
-                        <div class="hf-card-text">{description}</div>
-                        <div class="hf-pill">Waiting for data</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                render_empty_state(title, description, icon="📊", height=190)
 
 
 def _render_activity_sections() -> None:
     st.divider()
-    st.markdown('<div class="hf-section-title">Recent Activity</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="hf-placeholder-card">'
-        '<div class="hf-card-title">No recent activity available.</div>'
-        '<div class="hf-card-text">Activity feed entries will appear after workflow events are connected.</div>'
-        '</div>',
-        unsafe_allow_html=True,
+    activity_tab, interviews_tab, candidates_tab = st.tabs(
+        ["Recent Activity", "Upcoming Interviews", "Recent Candidates"]
     )
-
-    st.write("")
-    st.markdown('<div class="hf-section-title">Upcoming Interviews</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="hf-placeholder-card">'
-        '<div class="hf-card-title">No upcoming interviews.</div>'
-        '<div class="hf-card-text">Interview scheduling data will display here after backend integration.</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.write("")
-    st.markdown('<div class="hf-section-title">Recent Candidates</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="hf-placeholder-card">'
-        '<div class="hf-card-title">No candidates available.</div>'
-        '<div class="hf-card-text">Candidate activity will show up once the data layer is connected.</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    with activity_tab:
+        render_empty_state(
+            "No recent activity available.",
+            "Activity feed entries will appear after workflow events are connected.",
+            icon="🕒",
+        )
+    with interviews_tab:
+        render_empty_state(
+            "No upcoming interviews.",
+            "Interview scheduling data will display here after backend integration.",
+            icon="📅",
+        )
+    with candidates_tab:
+        render_empty_state(
+            "No candidates available.",
+            "Candidate activity will show up once the data layer is connected.",
+            icon="👥",
+        )
 
 
 def render_page() -> None:
@@ -223,8 +166,16 @@ def render_page() -> None:
     render_filter_context()
     st.divider()
 
-    st.markdown('<div class="hf-section-title">KPI Overview</div>', unsafe_allow_html=True)
-    _render_kpi_section()
+    try:
+        with loading_scope("Loading dashboard..."):
+            st.markdown('<div class="hf-section-title">KPI Overview</div>', unsafe_allow_html=True)
+            _render_kpi_section()
+    except Exception:  # noqa: BLE001 - surface a friendly card instead of a crash
+        render_error_state(
+            "Unable to load dashboard",
+            "Something went wrong while preparing the KPI overview.",
+        )
+        return
 
     st.divider()
     st.markdown('<div class="hf-section-title">Analytics Overview</div>', unsafe_allow_html=True)

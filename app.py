@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import streamlit as st
+from dotenv import load_dotenv
+
+# Load environment variables from .env file if it exists
+load_dotenv()
 
 from components.sidebar import render_sidebar
 from components.ui import apply_design_system, render_topbar

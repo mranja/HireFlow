@@ -169,7 +169,8 @@ def _render_header(candidates: pd.DataFrame) -> None:
             st.selectbox("Date Range", ["Last 30 Days", "Last 90 Days", "This Year"],
                          key="dash_date_range", label_visibility="collapsed")
         with d_col:
-            departments = ["All Departments", *sorted(candidates["Department"].dropna().unique())]
+            dept_options = sorted(candidates["Department"].dropna().unique()) if "Department" in candidates.columns else []
+            departments = ["All Departments", *dept_options]
             st.selectbox("Department", departments, key="dash_dept_filter", label_visibility="collapsed")
 
 
@@ -186,18 +187,22 @@ def _kpi_trend_html(trend: str) -> str:
 
 def _render_kpi_strip(candidates: pd.DataFrame, interviews: pd.DataFrame) -> None:
     total = len(candidates)
-    active = int((candidates.get("Status", pd.Series(dtype=str)) == "Active").sum()) if "Status" in candidates.columns else candidates["Department"].replace("", pd.NA).count()
+    status_ser = candidates["Status"] if "Status" in candidates.columns else pd.Series(dtype=str)
+    stage_ser = candidates["Current Stage"] if "Current Stage" in candidates.columns else pd.Series(dtype=str)
+    dept_ser = candidates["Department"] if "Department" in candidates.columns else pd.Series(dtype=str)
+
+    active = int((status_ser == "Active").sum()) if not status_ser.empty else len(candidates)
     interviews_count = len(interviews)
-    offers = int(candidates["Current Stage"].isin(["Offer", "Accepted", "Joined"]).sum())
+    offers = int(stage_ser.isin(["Offer", "Accepted", "Joined"]).sum()) if not stage_ser.empty else 0
     acceptance_pct = round((offers / max(total, 1)) * 100)
-    depts = candidates["Department"].replace("", pd.NA).nunique()
+    depts = dept_ser.replace("", pd.NA).nunique() if not dept_ser.empty else 0
 
     kpis = [
         ("Total Applications", total, "+12%", "up"),
         ("In Pipeline", active, "Active", "neutral"),
         ("Interviews This Week", interviews_count, "-2%", "down"),
         ("Offers Sent", offers, "-2%", "down"),
-        ("Acceptance Rate", f"{acceptance_pct}%", f"Target: 75%", "neutral"),
+        ("Acceptance Rate", f"{acceptance_pct}%", "Target: 75%", "neutral"),
         ("Departments", depts, "Benchmark", "neutral"),
     ]
 
@@ -222,7 +227,8 @@ def _render_hiring_trend_chart(candidates: pd.DataFrame) -> None:
     grid_color = "#334155" if is_dark else "#E2E8F0"
 
     stage_order = ["Applied", "Screening", "Assessment", "Technical Interview", "HR Interview", "Offer", "Joined"]
-    stage_counts = candidates["Current Stage"].value_counts()
+    stage_ser = candidates["Current Stage"] if "Current Stage" in candidates.columns else pd.Series(dtype=str)
+    stage_counts = stage_ser.value_counts()
     weeks = [s for s in stage_order if s in stage_counts.index]
     values = [int(stage_counts[w]) for w in weeks]
     short_labels = [w.split()[0] for w in weeks]
@@ -231,7 +237,7 @@ def _render_hiring_trend_chart(candidates: pd.DataFrame) -> None:
     fig.add_trace(go.Bar(
         x=short_labels,
         y=values,
-        marker_color=["#2563EB" if i == len(weeks) - 2 else "#BFDBFE" for i in range(len(weeks))],
+        marker_color=["#004AC6" if i == len(weeks) - 2 else "#BFDBFE" for i in range(len(weeks))],
         name="Candidates",
     ))
     fig.update_layout(
@@ -254,11 +260,12 @@ def _render_candidate_status_donut(candidates: pd.DataFrame) -> None:
     paper_bg = "#1E293B" if is_dark else "#FFFFFF"
     text_color = "#F1F5F9" if is_dark else "#0F172A"
 
-    stage_counts = candidates["Current Stage"].value_counts().head(4)
+    stage_ser = candidates["Current Stage"] if "Current Stage" in candidates.columns else pd.Series(dtype=str)
+    stage_counts = stage_ser.value_counts().head(4)
     labels = list(stage_counts.index)
     values = list(stage_counts.values)
     total = sum(values)
-    colors = ["#2563EB", "#93C5FD", "#D97706", "#94A3B8"]
+    colors = ["#004AC6", "#93C5FD", "#D97706", "#94A3B8"]
 
     fig = go.Figure(data=[go.Pie(
         labels=labels,
@@ -291,7 +298,8 @@ def _render_candidate_status_donut(candidates: pd.DataFrame) -> None:
 
 
 def _render_dept_hiring(candidates: pd.DataFrame) -> None:
-    dept_counts = candidates["Department"].value_counts().head(5)
+    dept_ser = candidates["Department"] if "Department" in candidates.columns else pd.Series(dtype=str)
+    dept_counts = dept_ser.value_counts().head(5)
     if dept_counts.empty:
         st.caption("No department data available.")
         return
@@ -319,9 +327,11 @@ def _render_upcoming_interviews(interviews: pd.DataFrame, candidates: pd.DataFra
     if interviews.empty:
         st.caption("No interviews have been scheduled.")
         return
-    candidate_lookup = candidates.set_index("Candidate ID") if not candidates.empty else pd.DataFrame()
+    has_cand_id = "Candidate ID" in candidates.columns
+    candidate_lookup = candidates.set_index("Candidate ID") if (not candidates.empty and has_cand_id) else pd.DataFrame()
+    has_date_col = "Date" in interviews.columns
     upcoming = interviews.copy()
-    upcoming["_date"] = pd.to_datetime(upcoming["Date"], errors="coerce")
+    upcoming["_date"] = pd.to_datetime(upcoming["Date"], errors="coerce") if has_date_col else pd.NaT
     upcoming = upcoming.sort_values("_date", na_position="last").head(4)
     for _, interview in upcoming.iterrows():
         interview_date = interview["_date"]
@@ -367,7 +377,7 @@ def render_page() -> None:
     candidates = apply_global_filters(candidates)
     interviews = apply_global_filters(interviews)
     dashboard_department = st.session_state.get("dash_dept_filter", "All Departments")
-    if dashboard_department != "All Departments":
+    if dashboard_department != "All Departments" and "Department" in candidates.columns:
         candidates = candidates.loc[candidates["Department"] == dashboard_department]
 
     _render_kpi_strip(candidates, interviews)

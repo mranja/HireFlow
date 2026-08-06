@@ -13,11 +13,12 @@ except ImportError:
 # Load environment variables from .env file if it exists
 load_dotenv()
 
+from backend.database.database import get_all_candidates as load_candidates
 from backend.database.database import get_all_candidates
 from components.filters import GlobalFilterOptions, set_global_filter_options
 from components.sidebar import normalize_page_selection, render_sidebar
 from components.ui import apply_design_system, render_topbar
-from pages import Analytics, Candidates, Dashboard, Departments, Interviews, Reports, Settings
+from pages import Analytics, Candidates, Dashboard, Departments, Interviews, RecruitmentPipeline, Reports, Settings
 
 PAGE_ROUTES = {
     "Dashboard": Dashboard.render_page,
@@ -26,6 +27,7 @@ PAGE_ROUTES = {
     "Departments": Departments.main,
     "Analytics": Analytics.render_page,
     "Reports": Reports.render_page,
+    "Recruitment Pipeline": RecruitmentPipeline.main,
     "Settings": Settings.render_page,
 }
 

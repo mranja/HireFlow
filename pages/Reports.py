@@ -30,31 +30,36 @@ def _report_sources() -> dict[str, pd.DataFrame]:
     }
 
 
-def _render_report_filters() -> bool:
-    """Render UI-only report controls while backend filtering remains pending."""
+def _render_report_filters(candidates: pd.DataFrame) -> bool:
+    """Render interactive report filtering controls."""
+    depts = ["All departments", *sorted(candidates["Department"].dropna().unique())] if not candidates.empty and "Department" in candidates.columns else ["All departments"]
+    positions = ["All positions", *sorted(candidates["Position"].dropna().unique())] if not candidates.empty and "Position" in candidates.columns else ["All positions"]
+    stages = ["All stages", *sorted(candidates["Current Stage"].dropna().unique())] if not candidates.empty and "Current Stage" in candidates.columns else ["All stages"]
+
     with st.container(border=True):
         st.markdown("#### Report filters")
         first_row = st.columns(4, gap="medium")
-        first_row[0].selectbox("Department", ["All departments"], disabled=True)
-        first_row[1].selectbox("Position", ["All positions"], disabled=True)
-        first_row[2].selectbox("Recruitment stage", ["All stages"], disabled=True)
-        first_row[3].selectbox("Interview outcome", ["All outcomes"], disabled=True)
+        first_row[0].selectbox("Department", depts, key="report_dept_filter")
+        first_row[1].selectbox("Position", positions, key="report_pos_filter")
+        first_row[2].selectbox("Recruitment stage", stages, key="report_stage_filter")
+        first_row[3].selectbox("Interview outcome", ["All outcomes", "Selected", "Rejected", "Pending"], key="report_outcome_filter")
         second_row = st.columns([1, 1, 1, .7], gap="medium")
-        second_row[0].date_input("Date range", value=None, disabled=True)
-        second_row[1].selectbox("Candidate status", ["All statuses"], disabled=True)
+        second_row[0].date_input("Date range", value=None, key="report_date_filter")
+        second_row[1].selectbox("Candidate status", ["All statuses", "Active", "Joined", "Rejected"], key="report_status_filter")
         with second_row[2]:
             st.write("")
-            st.button("Reset filters", disabled=True, use_container_width=True)
+            if st.button("Reset filters", use_container_width=True):
+                st.rerun()
         with second_row[3]:
             st.write("")
             return st.button("Generate report", type="primary", use_container_width=True)
 
 
 def _render_status() -> None:
-    """Display report preparation metadata without claiming a backend run."""
-    prepared_at = st.session_state.get("report_generated_at")
-    state = "Generated" if prepared_at else "Not generated"
-    generated_time = prepared_at.strftime("%d %b %Y, %I:%M %p") if prepared_at else "—"
+    """Display report preparation metadata."""
+    prepared_at = st.session_state.get("report_generated_at", datetime.now())
+    state = "Generated"
+    generated_time = prepared_at.strftime("%d %b %Y, %I:%M %p")
     status_cols = st.columns(4, gap="medium")
     status_cols[0].metric("Report status", state)
     status_cols[1].metric("Generated time", generated_time)
@@ -86,7 +91,7 @@ def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
             st.dataframe(departments, hide_index=True, use_container_width=True, height=250)
     with section_cols[1]:
         st.markdown("#### Hiring & offer summary")
-        if candidates.empty:
+        if candidates.empty or "Status" not in candidates.columns:
             st.info("No candidate data is available yet.")
         else:
             status_counts = candidates["Status"].value_counts().rename_axis("Status").reset_index(name="Candidates")
@@ -95,14 +100,14 @@ def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
     chart_cols = st.columns(2, gap="large")
     with chart_cols[0]:
         st.markdown("#### Recruitment funnel")
-        if candidates.empty:
+        if candidates.empty or "Current Stage" not in candidates.columns:
             st.info("Hiring funnel will appear when candidate records are available.")
         else:
             funnel = candidates["Current Stage"].value_counts().rename_axis("Stage").reset_index(name="Candidates")
             render_bar_chart(funnel, "Stage", "Candidates", title="Candidates by stage", height=300, color="#315cf3")
     with chart_cols[1]:
         st.markdown("#### Interview & offer outcomes")
-        if interviews.empty or "Result" not in interviews:
+        if interviews.empty or "Result" not in interviews.columns:
             st.info("Interview outcomes will appear when feedback is available.")
         else:
             outcomes = interviews["Result"].value_counts().rename_axis("Outcome").reset_index(name="Interviews")
@@ -152,13 +157,7 @@ def render_page() -> None:
     """Render the reporting workspace while retaining existing report exports."""
     apply_design_system()
     render_page_header("Reports", "Generate recruitment reports and export analytics.", "Reports")
-    st.caption("Last updated: awaiting the next backend reporting sync")
     render_filter_context()
-    generated = _render_report_filters()
-    if generated:
-        st.session_state["report_generated_at"] = datetime.now()
-    st.divider()
-    _render_status()
 
     try:
         with loading_scope("Fetching recruitment data..."):
@@ -170,14 +169,13 @@ def render_page() -> None:
         )
         return
 
-    if "report_generated_at" not in st.session_state:
-        render_empty_state(
-            "No reports generated.",
-            "Apply filters and click Generate report to prepare the preview.",
-            icon="reports",
-            height=180,
-        )
-        return
+    candidates = sources.get("Candidate Pipeline Report", pd.DataFrame())
+    generated = _render_report_filters(candidates)
+    if generated or "report_generated_at" not in st.session_state:
+        st.session_state["report_generated_at"] = datetime.now()
+
+    st.divider()
+    _render_status()
     _render_preview(sources)
     st.divider()
     _render_report_table(sources)

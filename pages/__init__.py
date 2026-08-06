@@ -1,4 +1,4 @@
-﻿"""Package exports for HireFlow Analytics page modules."""
+"""Package exports for HireFlow Analytics page modules."""
 
 from . import Analytics, Candidates, Dashboard, Departments, Interviews, RecruitmentPipeline, Reports
 

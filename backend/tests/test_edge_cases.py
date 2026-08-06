@@ -10,10 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from backend.utils.candidates import (
-    filter_candidates as csv_filter_candidates,
-    search_candidates as csv_search_candidates,
-)
+
 from backend.utils.search import (
     filter_candidates as search_filter_candidates,
     search_candidates as search_search_candidates,
@@ -22,41 +19,7 @@ from backend.utils.exporters import dataframe_export_bundle
 from backend.utils import analytics as a
 
 
-# -----------------------------------------------------------------------
-# utils/candidates.py — search / filter edge cases
-# -----------------------------------------------------------------------
 
-class TestCsvSearchCandidatesEdgeCases:
-    """Edge cases for utils.candidates.search_candidates."""
-
-    def test_none_dataframe_returns_empty(self):
-        result = csv_search_candidates(None, "test")
-        assert isinstance(result, pd.DataFrame)
-        assert result.empty
-
-    def test_empty_dataframe_returns_empty(self):
-        result = csv_search_candidates(pd.DataFrame(), "test")
-        assert isinstance(result, pd.DataFrame)
-        assert result.empty
-
-    def test_none_search_term(self):
-        df = pd.DataFrame({"Name": ["Alice"], "Email": ["a@b.com"], "Position": ["Dev"]})
-        result = csv_search_candidates(df, None)
-        assert len(result) == 1
-
-
-class TestCsvFilterCandidatesEdgeCases:
-    """Edge cases for utils.candidates.filter_candidates."""
-
-    def test_none_dataframe_returns_empty(self):
-        result = csv_filter_candidates(None)
-        assert isinstance(result, pd.DataFrame)
-        assert result.empty
-
-    def test_empty_dataframe_returns_empty(self):
-        result = csv_filter_candidates(pd.DataFrame())
-        assert isinstance(result, pd.DataFrame)
-        assert result.empty
 
 
 # -----------------------------------------------------------------------

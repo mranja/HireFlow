@@ -7,7 +7,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from backend.utils.candidates import load_candidates
+from backend.database.database import get_all_candidates
 from components.charts import render_bar_chart
 from components.filters import render_filter_context
 from components.state import loading_scope, render_empty_state, render_error_state
@@ -418,7 +418,7 @@ def main() -> None:
 
     try:
         with loading_scope("Fetching recruitment data..."):
-            candidates = load_candidates()
+            candidates = get_all_candidates()
     except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
         render_error_state(
             "Unable to load departments",

@@ -13,8 +13,8 @@ import streamlit as st
 
 from components.filters import DEPARTMENT_OPTIONS, render_filter_context
 from components.ui import apply_design_system
-from backend.utils.candidates import load_candidates
-from backend.utils.interviews import load_interviews, update_interview
+from backend.database.database import get_all_candidates
+from backend.database.interviews_db import get_all_interviews, update_interview
 
 INTERVIEW_ROUNDS = [
     "Screening",
@@ -329,8 +329,8 @@ def _records_to_dataframe(
 
 def _load_interview_records() -> pd.DataFrame:
     """Join persisted interview feedback with the candidate details it needs."""
-    interviews = load_interviews()
-    candidates = load_candidates()
+    interviews = get_all_interviews()
+    candidates = get_all_candidates()
     if interviews.empty:
         return _empty_interview_dataframe()
 

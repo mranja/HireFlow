@@ -6,8 +6,8 @@ import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
 
-from backend.utils.candidates import load_candidates
-from backend.utils.interviews import load_interviews
+from backend.database.database import get_all_candidates
+from backend.database.interviews_db import get_all_interviews
 from components.charts import render_bar_chart
 from components.filters import apply_global_filters, render_filter_context
 from components.state import loading_scope, render_empty_state, render_error_state
@@ -356,8 +356,8 @@ def render_page() -> None:
     apply_design_system()
     try:
         with loading_scope("Loading dashboard..."):
-            candidates = load_candidates()
-            interviews = load_interviews()
+            candidates = get_all_candidates()
+            interviews = get_all_interviews()
     except Exception:  # noqa: BLE001
         render_error_state("Unable to load dashboard", "Something went wrong while preparing the KPI overview.")
         return

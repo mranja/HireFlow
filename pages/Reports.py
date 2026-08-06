@@ -7,8 +7,8 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 
-from backend.utils.candidates import load_candidates
-from backend.utils.interviews import load_interviews
+from backend.database.database import get_all_candidates
+from backend.database.interviews_db import get_all_interviews
 from components.charts import render_bar_chart, render_pie_chart
 from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
@@ -21,8 +21,8 @@ from backend.utils.exporters import dataframe_export_bundle, has_openpyxl, has_r
 
 def _report_sources() -> dict[str, pd.DataFrame]:
     """Load report data from the existing data access layer."""
-    candidates = load_candidates()
-    interviews = load_interviews()
+    candidates = get_all_candidates()
+    interviews = get_all_interviews()
     return {
         "Candidate Pipeline Report": candidates,
         "Interview Feedback Report": interviews,

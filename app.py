@@ -14,6 +14,7 @@ except ImportError:
 load_dotenv()
 
 from backend.database.database import get_all_candidates as load_candidates
+from backend.database.database import get_all_candidates
 from components.filters import GlobalFilterOptions, set_global_filter_options
 from components.sidebar import normalize_page_selection, render_sidebar
 from components.ui import apply_design_system, render_topbar
@@ -68,7 +69,7 @@ def main() -> None:
     )
     _initialize_session_state()
     apply_design_system()
-    candidates = load_candidates()
+    candidates = get_all_candidates()
     set_global_filter_options(
         GlobalFilterOptions(
             departments=tuple(sorted(candidates["Department"].dropna().unique())),

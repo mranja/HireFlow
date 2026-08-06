@@ -19,7 +19,7 @@ from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
 from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
-from backend.utils.interviews import load_interviews
+from backend.database.interviews_db import get_all_interviews
 
 INTERVIEW_ROUNDS = (
     "HR Screening",
@@ -241,7 +241,7 @@ def render_page() -> None:
     try:
         with loading_scope("Loading analytics..."):
             st.markdown('<div class="hf-section-title">KPI Summary</div>', unsafe_allow_html=True)
-            interviews = load_interviews()
+            interviews = get_all_interviews()
             render_kpi_grid(_build_kpis(interviews), columns=3)
             performance_data = _normalize_performance_data(_get_interviewer_performance_data(interviews))
     except Exception:  # noqa: BLE001 - keep the page usable instead of crashing

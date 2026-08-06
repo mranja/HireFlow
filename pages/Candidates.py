@@ -19,7 +19,7 @@ from components.filters import (
 from components.forms import candidate_form
 from components.pagination import paginate_dataframe
 from components.ui import apply_design_system, render_status_chip
-from backend.utils.candidates import load_candidates, save_candidate
+from backend.database.database import get_all_candidates, save_candidate
 from backend.utils.search import filter_candidates, get_experience_bucket, search_candidates
 
 TIMELINE_STAGES = [
@@ -302,7 +302,7 @@ def _render_add_candidate_panel() -> None:
             return
 
         try:
-            save_candidate(candidate)
+            insert_candidate(candidate)
         except ValueError as exc:
             st.error(str(exc))
             return
@@ -737,7 +737,7 @@ def render_page() -> None:
     if success_message:
         st.success(success_message)
 
-    candidates = _prepare_candidate_view(load_candidates())
+    candidates = _prepare_candidate_view(get_all_candidates())
     search_term, departments, stages, experience_bands, statuses = _render_toolbar()
 
     searched_candidates = search_candidates(candidates, search_term)

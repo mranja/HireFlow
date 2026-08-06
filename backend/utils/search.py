@@ -83,20 +83,19 @@ def filter_candidates(
     selected_statuses = _selected_values(statuses)
 
     if selected_experience and "Experience Band" not in filtered.columns:
-        filtered["Experience Band"] = filtered["Experience"].map(
-            get_experience_bucket
-        )
+        exp_col = filtered["Experience"] if "Experience" in filtered.columns else pd.Series(0, index=filtered.index)
+        filtered["Experience Band"] = exp_col.map(get_experience_bucket)
 
-    if selected_departments:
+    if selected_departments and "Department" in filtered.columns:
         filtered = filtered[filtered["Department"].isin(selected_departments)]
 
-    if selected_stages:
+    if selected_stages and "Current Stage" in filtered.columns:
         filtered = filtered[filtered["Current Stage"].isin(selected_stages)]
 
-    if selected_experience:
+    if selected_experience and "Experience Band" in filtered.columns:
         filtered = filtered[filtered["Experience Band"].isin(selected_experience)]
 
-    if selected_statuses:
+    if selected_statuses and "Status" in filtered.columns:
         filtered = filtered[filtered["Status"].isin(selected_statuses)]
 
     return filtered.copy()

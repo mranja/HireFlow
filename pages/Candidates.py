@@ -19,7 +19,7 @@ from components.filters import (
 from components.forms import candidate_form
 from components.pagination import paginate_dataframe
 from components.ui import apply_design_system, render_status_chip
-from backend.database.database import get_all_candidates, save_candidate
+from backend.database.database import delete_candidate, get_all_candidates, insert_candidate, update_candidate
 from backend.utils.search import filter_candidates, get_experience_bucket, search_candidates
 
 TIMELINE_STAGES = [
@@ -280,9 +280,11 @@ def _render_toolbar() -> tuple[str, list[str], list[str], list[str], list[str]]:
 
 def _render_summary_metrics(candidates: pd.DataFrame, filtered: pd.DataFrame) -> None:
     """Render quick candidate list metrics."""
-    active_candidates = int((filtered["Status"] == "Active").sum())
-    offer_candidates = int(filtered["Current Stage"].isin(["Offer", "Accepted"]).sum())
-    joined_candidates = int((filtered["Status"] == "Joined").sum())
+    status_ser = filtered["Status"] if "Status" in filtered.columns else pd.Series(dtype=str)
+    stage_ser = filtered["Current Stage"] if "Current Stage" in filtered.columns else pd.Series(dtype=str)
+    active_candidates = int((status_ser == "Active").sum())
+    offer_candidates = int(stage_ser.isin(["Offer", "Accepted"]).sum())
+    joined_candidates = int((status_ser == "Joined").sum())
 
     metric_cols = st.columns(4)
     metric_cols[0].metric("Total Candidates", len(candidates))
@@ -364,7 +366,8 @@ def _render_candidate_table(df: pd.DataFrame) -> None:
         return
 
     paginated_df, _ = paginate_dataframe(df)
-    table_df = paginated_df[PROFILE_COLUMNS].copy()
+    available_cols = [c for c in PROFILE_COLUMNS if c in paginated_df.columns]
+    table_df = paginated_df[available_cols].copy()
     table_height = min(520, 68 + (len(table_df) * 38))
 
     selection_event = st.dataframe(
@@ -379,7 +382,7 @@ def _render_candidate_table(df: pd.DataFrame) -> None:
     )
 
     selected_rows = _selection_rows(selection_event)
-    if selected_rows:
+    if selected_rows and "Candidate ID" in table_df.columns:
         selected_candidate_id = str(
             table_df.iloc[selected_rows[0]]["Candidate ID"]
         )
@@ -390,9 +393,11 @@ def _candidate_options(df: pd.DataFrame) -> dict[str, str]:
     """Return candidate selectbox labels keyed by Candidate ID."""
     labels: dict[str, str] = {}
     for _, row in df.iterrows():
-        labels[str(row["Candidate ID"])] = (
-            f"{row['Name']} - {row['Position']} ({row['Current Stage']})"
-        )
+        cid = str(row.get("Candidate ID", ""))
+        name = row.get("Name", cid)
+        pos = row.get("Position", "")
+        stage = row.get("Current Stage", "")
+        labels[cid] = f"{name} - {pos} ({stage})"
     return labels
 
 
@@ -655,19 +660,32 @@ def _render_interview_history_tab(candidate: pd.Series) -> None:
 
 def _render_documents_tab(candidate: pd.Series) -> None:
     """Render resume and document controls."""
-    resume_name = f"{_safe_value(candidate, 'Candidate ID')}_resume.txt"
-    resume_uploaded = "Yes" if _safe_value(candidate, "Resume", "") else "Profile Summary"
-    resume_text = "\n".join(
-        [
-            f"Candidate: {_safe_value(candidate, 'Name')}",
-            f"Email: {_safe_value(candidate, 'Email')}",
-            f"Phone: {_safe_value(candidate, 'Phone')}",
-            f"Position: {_safe_value(candidate, 'Position')}",
-            f"Department: {_safe_value(candidate, 'Department')}",
-            f"Experience: {_safe_value(candidate, 'Experience')} years",
-            f"Skills: {', '.join(_candidate_skills(candidate))}",
-        ]
-    )
+    cand_id = str(candidate["Candidate ID"])
+    uploaded_file = st.file_uploader("Upload New Resume", type=["pdf", "docx", "txt"], key=f"resume_uploader_{cand_id}")
+    if uploaded_file is not None:
+        resume_bytes = uploaded_file.getvalue()
+        st.session_state[f"custom_resume_{cand_id}"] = (uploaded_file.name, resume_bytes, uploaded_file.type)
+        st.success(f"Resume '{uploaded_file.name}' attached for {candidate['Name']}.")
+
+    custom_doc = st.session_state.get(f"custom_resume_{cand_id}")
+    if custom_doc:
+        resume_name, resume_data, mime_type = custom_doc
+        resume_uploaded = "Uploaded File"
+    else:
+        resume_name = f"{_safe_value(candidate, 'Candidate ID')}_resume.txt"
+        resume_uploaded = "Profile Summary"
+        resume_data = "\n".join(
+            [
+                f"Candidate: {_safe_value(candidate, 'Name')}",
+                f"Email: {_safe_value(candidate, 'Email')}",
+                f"Phone: {_safe_value(candidate, 'Phone')}",
+                f"Position: {_safe_value(candidate, 'Position')}",
+                f"Department: {_safe_value(candidate, 'Department')}",
+                f"Experience: {_safe_value(candidate, 'Experience')} years",
+                f"Skills: {', '.join(_candidate_skills(candidate))}",
+            ]
+        )
+        mime_type = "text/plain"
 
     doc_cols = st.columns(3)
     with doc_cols[0]:
@@ -679,9 +697,9 @@ def _render_documents_tab(candidate: pd.Series) -> None:
 
     st.download_button(
         "Download Resume",
-        data=resume_text,
+        data=resume_data,
         file_name=resume_name,
-        mime="text/plain",
+        mime=mime_type,
         use_container_width=True,
     )
 
@@ -705,8 +723,41 @@ def _render_timeline_tab(candidate: pd.Series) -> None:
 
 def _render_candidate_details(candidate: pd.Series) -> None:
     """Render the full candidate details dashboard."""
+    candidate_id = str(candidate["Candidate ID"])
     with st.container(border=True):
         _render_profile_header(candidate)
+        st.write("")
+
+        # ── Interactive CRUD Controls ──
+        c1, c2, c3 = st.columns([1.5, 1.5, 1])
+        with c1:
+            current_stage = str(candidate.get("Current Stage", "Applied"))
+            stage_idx = TIMELINE_STAGES.index(current_stage) if current_stage in TIMELINE_STAGES else 0
+            new_stage = st.selectbox("Stage", TIMELINE_STAGES, index=stage_idx, key=f"sel_stage_{candidate_id}")
+            if new_stage != current_stage:
+                if st.button("Update Stage", key=f"btn_stage_{candidate_id}", use_container_width=True):
+                    update_candidate(candidate_id, {"Current Stage": new_stage})
+                    st.session_state["candidate_success"] = f"Updated {candidate['Name']}'s stage to {new_stage}."
+                    st.rerun()
+        with c2:
+            current_status = str(candidate.get("Status", "Active"))
+            status_opts = ["Active", "Joined", "On Hold", "Rejected"]
+            status_idx = status_opts.index(current_status) if current_status in status_opts else 0
+            new_status = st.selectbox("Status", status_opts, index=status_idx, key=f"sel_status_{candidate_id}")
+            if new_status != current_status:
+                if st.button("Update Status", key=f"btn_status_{candidate_id}", use_container_width=True):
+                    update_candidate(candidate_id, {"Status": new_status})
+                    st.session_state["candidate_success"] = f"Updated {candidate['Name']}'s status to {new_status}."
+                    st.rerun()
+        with c3:
+            st.write("")
+            st.write("")
+            if st.button("Delete", type="secondary", key=f"btn_del_{candidate_id}", use_container_width=True):
+                delete_candidate(candidate_id)
+                st.session_state["candidate_success"] = f"Candidate {candidate['Name']} has been deleted."
+                st.session_state.pop("candidate_profile_id", None)
+                st.rerun()
+
         st.write("")
 
         overview_tab, interview_tab, documents_tab, timeline_tab = st.tabs(

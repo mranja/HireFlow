@@ -16,6 +16,7 @@ PAGE_OPTIONS = (
     "Departments",
     "Analytics",
     "Reports",
+    "Recruitment Pipeline",
     "Settings",
 )
 
@@ -26,6 +27,7 @@ PAGE_ICON_NAMES = {
     "Departments": "departments",
     "Analytics": "analytics",
     "Reports": "reports",
+    "Recruitment Pipeline": "pipeline",
     "Settings": "settings",
 }
 

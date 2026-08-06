@@ -343,16 +343,20 @@ def _load_interview_records() -> pd.DataFrame:
         on="Candidate ID",
         how="left",
     )
-    status = merged["Result"].fillna("").astype(str).str.strip()
+    result_ser = merged["Result"] if "Result" in merged.columns else pd.Series(dtype=str)
+    status = result_ser.fillna("").astype(str).str.strip()
     merged["Status"] = status.map(
         {"Selected": "Completed", "Rejected": "Completed", "Pending": "Pending Feedback"}
     ).fillna("Pending Feedback")
-    merged["Candidate Name"] = merged.get("Name", "").fillna("Unknown candidate")
-    merged["Interview Round"] = merged["Round"].replace(
+    merged["Candidate Name"] = merged.get("Name", pd.Series(dtype=str)).fillna("Unknown candidate")
+    
+    round_ser = merged["Round"] if "Round" in merged.columns else pd.Series(dtype=str)
+    merged["Interview Round"] = round_ser.replace(
         {"Technical": "Technical Interview", "HR": "HR Interview"}
     )
-    merged["Interview Date"] = merged["Date"]
-    merged["Overall Rating"] = pd.to_numeric(merged["Rating"], errors="coerce").fillna(0)
+    merged["Interview Date"] = merged["Date"] if "Date" in merged.columns else ""
+    rating_ser = merged["Rating"] if "Rating" in merged.columns else pd.Series(0, index=merged.index)
+    merged["Overall Rating"] = pd.to_numeric(rating_ser, errors="coerce").fillna(0)
     return _records_to_dataframe(merged)
 
 
@@ -371,8 +375,8 @@ def _summary_from_interviews(interviews: pd.DataFrame) -> dict[str, Any]:
     if interviews.empty:
         return _summary_defaults()
 
-    status_series = interviews["Status"].astype("string").fillna("")
-    ratings = pd.to_numeric(interviews["Overall Rating"], errors="coerce").dropna()
+    status_series = interviews["Status"].astype("string").fillna("") if "Status" in interviews.columns else pd.Series(dtype="string")
+    ratings = pd.to_numeric(interviews["Overall Rating"], errors="coerce").dropna() if "Overall Rating" in interviews.columns else pd.Series(dtype=float)
 
     summary = _summary_defaults()
     summary["Upcoming Interviews"] = int(
@@ -906,6 +910,7 @@ def _render_feedback_form(record: Mapping[str, Any] | None) -> None:
         except (ValueError, KeyError) as exc:
             st.error(f"Unable to save interview feedback: {exc}")
         else:
+            get_all_interviews.clear()
             _clear_selected_interview()
             st.success("Interview feedback saved.")
             st.rerun()

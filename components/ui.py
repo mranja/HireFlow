@@ -62,28 +62,31 @@ def apply_design_system() -> None:
     else:
         theme_vars = """
         :root {
-            --hf-primary: #2563eb;
-            --hf-primary-hover: #1d4ed8;
-            --hf-bg: #f8fafc;
+            --hf-primary: #004ac6;
+            --hf-primary-hover: #003ea8;
+            --hf-secondary: #505f76;
+            --hf-tertiary: #943700;
+            --hf-bg: #faf8ff;
             --hf-surface: #ffffff;
-            --hf-surface-container: #f1f5f9;
-            --hf-border: #e2e8f0;
-            --hf-text-primary: #0f172a;
-            --hf-text-secondary: #475569;
+            --hf-surface-container: #eaedff;
+            --hf-surface-container-low: #f2f3ff;
+            --hf-border: #c3c6d7;
+            --hf-text-primary: #131b2e;
+            --hf-text-secondary: #434655;
             --hf-sidebar-bg: #ffffff;
-            --hf-sidebar-border: #e2e8f0;
-            --hf-sidebar-active-bg: #eff6ff;
-            --hf-sidebar-active-text: #2563eb;
+            --hf-sidebar-border: #c3c6d7;
+            --hf-sidebar-active-bg: #eaedff;
+            --hf-sidebar-active-text: #004ac6;
             --hf-success: #16a34a;
             --hf-success-bg: #dcfce7;
             --hf-warning: #d97706;
             --hf-warning-bg: #fef3c7;
-            --hf-danger: #dc2626;
-            --hf-danger-bg: #fee2e2;
-            --hf-info: #1d4ed8;
-            --hf-info-bg: #dbeafe;
+            --hf-danger: #ba1a1a;
+            --hf-danger-bg: #ffdad6;
+            --hf-info: #004ac6;
+            --hf-info-bg: #dbe1ff;
             --hf-input-bg: #ffffff;
-            --hf-card-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+            --hf-card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
         }
         """
 
@@ -533,6 +536,15 @@ def apply_design_system() -> None:
             color: var(--hf-text-primary) !important;
         }}
 
+        /* ── Input Focus States ── */
+        [data-baseweb="input"] > div:focus-within,
+        [data-baseweb="select"] > div:focus-within,
+        [data-baseweb="textarea"] > div:focus-within {{
+            border-color: var(--hf-primary) !important;
+            box-shadow: 0 0 0 3px rgba(0, 74, 198, 0.1) !important;
+            outline: none !important;
+        }}
+
         /* ── Dataframes ── */
         [data-testid="stDataFrame"] {{
             border: 1px solid var(--hf-border) !important;
@@ -544,34 +556,193 @@ def apply_design_system() -> None:
         [data-testid="stDataFrame"] th, div[role="columnheader"] {{
             background-color: var(--hf-surface-container) !important;
             color: var(--hf-text-secondary) !important;
-            font-size: 12px !important;
+            font-size: 11px !important;
             font-weight: 600 !important;
-            letter-spacing: 0.01em !important;
+            letter-spacing: 0.04em !important;
             text-transform: uppercase !important;
+            border-bottom: 1px solid var(--hf-border) !important;
+            padding: 10px 12px !important;
+        }}
+
+        [data-testid="stDataFrame"] td, div[role="gridcell"] {{
+            font-size: 13px !important;
+            color: var(--hf-text-primary) !important;
+            font-feature-settings: "tnum" !important;
+            padding: 9px 12px !important;
             border-bottom: 1px solid var(--hf-border) !important;
         }}
 
+        [data-testid="stDataFrame"] tr:last-child td {{ border-bottom: none !important; }}
+        [data-testid="stDataFrame"] tr:hover td {{ background-color: var(--hf-surface-container) !important; }}
+
         /* ── Tabs ── */
         [data-baseweb="tab-list"] {{
-            gap: 0.5rem;
+            gap: 0.35rem;
             border-bottom: 1px solid var(--hf-border) !important;
+            padding-bottom: 0 !important;
         }}
 
         [data-baseweb="tab"] {{
             font-weight: 500 !important;
             font-size: 14px !important;
             color: var(--hf-text-secondary) !important;
-            padding: 0.6rem 0.85rem !important;
+            padding: 0.6rem 1rem !important;
+            border-bottom: 2px solid transparent !important;
+            transition: color 0.15s ease, border-color 0.15s ease !important;
+        }}
+
+        [data-baseweb="tab"]:hover {{
+            color: var(--hf-text-primary) !important;
         }}
 
         [data-baseweb="tab"][aria-selected="true"] {{
             color: var(--hf-primary) !important;
             font-weight: 600 !important;
+            border-bottom: 2px solid var(--hf-primary) !important;
         }}
 
+        /* ── Alerts and info boxes ── */
+        [data-testid="stAlert"] {{
+            border-radius: 10px !important;
+            font-size: 14px !important;
+        }}
+
+        /* ── Dividers ── */
         hr {{
-            border-color: var(--hf-border) !important;
-            margin: 1.5rem 0 !important;
+            border: none !important;
+            border-top: 1px solid var(--hf-border) !important;
+            margin: 1.25rem 0 !important;
+        }}
+
+        /* ── st.container(border=True) ── */
+        div[data-testid="stVerticalBlockBorderWrapper"] > div {{
+            background-color: var(--hf-surface) !important;
+            border: 1px solid var(--hf-border) !important;
+            border-radius: 12px !important;
+            box-shadow: var(--hf-card-shadow) !important;
+            padding: 1.25rem 1.35rem !important;
+        }}
+
+        /* ── Metric cards ── */
+        div[data-testid="stMetric"] {{
+            background-color: var(--hf-surface) !important;
+            border: 1px solid var(--hf-border) !important;
+            border-radius: 12px !important;
+            box-shadow: var(--hf-card-shadow) !important;
+            padding: 1rem 1.15rem !important;
+            transition: box-shadow 0.15s ease !important;
+        }}
+
+        div[data-testid="stMetric"]:hover {{
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        }}
+
+        [data-testid="stMetricValue"] {{
+            color: var(--hf-text-primary) !important;
+            font-feature-settings: "tnum" !important;
+            font-variant-numeric: tabular-nums !important;
+            font-weight: 700 !important;
+            font-size: 1.6rem !important;
+        }}
+
+        [data-testid="stMetricLabel"] {{
+            color: var(--hf-text-secondary) !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            letter-spacing: 0.03em !important;
+            text-transform: uppercase !important;
+        }}
+
+        /* ── Buttons ── */
+        div[data-testid="stButton"] > button,
+        div[data-testid="stDownloadButton"] > button,
+        div[data-testid="stFormSubmitButton"] > button {{
+            border-radius: 8px !important;
+            font-size: 14px !important;
+            font-weight: 500 !important;
+            min-height: 40px !important;
+            transition: all 0.15s ease !important;
+        }}
+
+        div[data-testid="stButton"] > button[kind="primary"],
+        div[data-testid="stFormSubmitButton"] > button[kind="primary"] {{
+            background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-hover) 100%) !important;
+            border: 1px solid var(--hf-primary) !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            box-shadow: 0 2px 8px rgba(0, 74, 198, 0.25) !important;
+        }}
+
+        div[data-testid="stButton"] > button[kind="primary"]:hover,
+        div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {{
+            box-shadow: 0 4px 14px rgba(0, 74, 198, 0.35) !important;
+            transform: translateY(-1px) !important;
+        }}
+
+        div[data-testid="stButton"] > button:not([kind="primary"]),
+        div[data-testid="stFormSubmitButton"] > button:not([kind="primary"]) {{
+            background-color: var(--hf-surface) !important;
+            border: 1px solid var(--hf-border) !important;
+            color: var(--hf-text-primary) !important;
+        }}
+
+        div[data-testid="stButton"] > button:not([kind="primary"]):hover {{
+            background-color: var(--hf-surface-container) !important;
+            border-color: var(--hf-primary) !important;
+        }}
+
+        /* ── Toggle / Checkbox ── */
+        [data-testid="stToggle"] span[data-checked="true"] {{
+            background-color: var(--hf-primary) !important;
+        }}
+
+        /* ── Sidebar enhancements ── */
+        section[data-testid="stSidebar"] {{
+            background-color: var(--hf-sidebar-bg) !important;
+            border-right: 1px solid var(--hf-sidebar-border) !important;
+            min-width: 17.5rem !important;
+            width: 17.5rem !important;
+        }}
+
+        /* ── File uploader ── */
+        [data-testid="stFileUploadDropzone"] {{
+            border: 2px dashed var(--hf-border) !important;
+            border-radius: 12px !important;
+            background-color: var(--hf-surface-container-low) !important;
+            transition: border-color 0.15s ease !important;
+        }}
+
+        [data-testid="stFileUploadDropzone"]:hover {{
+            border-color: var(--hf-primary) !important;
+        }}
+
+        /* ── Selectbox option highlight ── */
+        [data-baseweb="menu"] li:hover {{
+            background-color: var(--hf-surface-container) !important;
+        }}
+        [data-baseweb="menu"] li[aria-selected="true"] {{
+            background-color: var(--hf-info-bg) !important;
+            color: var(--hf-primary) !important;
+        }}
+
+        /* ── Progress / spinner ── */
+        [data-testid="stSpinner"] {{ color: var(--hf-primary) !important; }}
+
+        @media (max-width: 900px) {{
+            .hf-shell-topbar {{
+                flex-wrap: wrap;
+                gap: 0.8rem;
+                margin: 0 -1rem 1.25rem;
+                padding: 0 1rem;
+            }}
+            .hf-shell-actions {{
+                margin-left: 0;
+                width: 100%;
+                justify-content: flex-end;
+            }}
+            .block-container, [data-testid="stMainBlockContainer"] {{
+                padding: 1rem 1rem 2rem !important;
+            }}
         }}
         </style>
         """,

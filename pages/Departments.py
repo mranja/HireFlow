@@ -331,11 +331,18 @@ def _render_action_panel() -> None:
 
 def _department_summary(candidates: pd.DataFrame) -> pd.DataFrame:
     """Create a department-level view from the persisted candidate records."""
-    if candidates.empty:
+    if candidates.empty or "Department" not in candidates.columns:
         return _empty_department_dataframe()
-    source = candidates.loc[candidates["Department"].astype(str).str.strip().ne("")].copy()
+
+    dept_ser = candidates["Department"].astype(str).str.strip()
+    source = candidates.loc[dept_ser.ne("")].copy()
     if source.empty:
         return _empty_department_dataframe()
+
+    for required_col in ["Recruiter", "Candidate ID", "Current Stage"]:
+        if required_col not in source.columns:
+            source[required_col] = "" if required_col != "Candidate ID" else source.index.astype(str)
+
     summary = source.groupby("Department", dropna=False).agg(
         **{
             "Department Head": ("Recruiter", lambda values: next((str(value) for value in values if str(value).strip()), "Unassigned")),
@@ -354,10 +361,13 @@ def _render_live_department_workspace(candidates: pd.DataFrame) -> None:
     departments = _department_summary(candidates)
     metrics = st.columns(5)
     metrics[0].metric("Total Departments", len(departments))
-    metrics[1].metric("Active Departments", int(departments["Status"].isin(["Active", "Hiring"]).sum()))
-    metrics[2].metric("Total Recruiters", candidates["Recruiter"].replace("", pd.NA).nunique())
+    dept_status = departments["Status"] if "Status" in departments.columns else pd.Series(dtype=str)
+    metrics[1].metric("Active Departments", int(dept_status.isin(["Active", "Hiring"]).sum()))
+    recruiter_ser = candidates["Recruiter"] if "Recruiter" in candidates.columns else pd.Series(dtype=str)
+    metrics[2].metric("Total Recruiters", recruiter_ser.replace("", pd.NA).nunique())
     metrics[3].metric("Total Candidates", len(candidates))
-    metrics[4].metric("Open Positions", int(departments["Open Positions"].sum()) if not departments.empty else 0)
+    open_pos = departments["Open Positions"].sum() if "Open Positions" in departments.columns else 0
+    metrics[4].metric("Open Positions", int(open_pos) if not departments.empty else 0)
 
     search_col, status_col, sort_col = st.columns([1.6, 1, 1])
     with search_col:
@@ -367,14 +377,17 @@ def _render_live_department_workspace(candidates: pd.DataFrame) -> None:
     with sort_col:
         sort_by = st.selectbox("Sort by", SORT_OPTIONS)
     filtered = departments.copy()
-    if search.strip():
-        match = filtered[["Department Name", "Department Head"]].astype(str).apply(
-            lambda column: column.str.contains(search.strip(), case=False, regex=False)
-        ).any(axis=1)
-        filtered = filtered.loc[match]
-    if statuses:
+    if search.strip() and not filtered.empty:
+        searchable = [c for c in ["Department Name", "Department Head"] if c in filtered.columns]
+        if searchable:
+            match = filtered[searchable].astype(str).apply(
+                lambda column: column.str.contains(search.strip(), case=False, regex=False)
+            ).any(axis=1)
+            filtered = filtered.loc[match]
+    if statuses and "Status" in filtered.columns:
         filtered = filtered.loc[filtered["Status"].isin(statuses)]
-    filtered = filtered.sort_values(sort_by, kind="mergesort")
+    if sort_by in filtered.columns:
+        filtered = filtered.sort_values(sort_by, kind="mergesort")
 
     st.markdown('<div class="hf-section-title">Department List</div>', unsafe_allow_html=True)
     if filtered.empty:
@@ -382,31 +395,35 @@ def _render_live_department_workspace(candidates: pd.DataFrame) -> None:
     else:
         st.dataframe(filtered, hide_index=True, use_container_width=True, height=min(420, 80 + len(filtered) * 38))
 
-    if departments.empty:
+    if departments.empty or "Department Name" not in departments.columns:
         return
     selected_name = st.selectbox("Department details", departments["Department Name"].tolist())
     selected = departments.loc[departments["Department Name"] == selected_name].iloc[0]
-    selected_candidates = candidates.loc[candidates["Department"] == selected_name]
+    selected_candidates = candidates.loc[candidates["Department"] == selected_name] if "Department" in candidates.columns else pd.DataFrame()
     details_col, activity_col = st.columns([1.1, 1], gap="large")
     with details_col:
         with st.container(border=True):
             st.subheader(selected_name)
             st.caption("Department operational summary")
             values = st.columns(2)
-            values[0].metric("Candidates", int(selected["Candidates"]))
-            values[1].metric("Open pipeline", int(selected["Open Positions"]))
-            st.write(f"**Department head:** {selected['Department Head']}")
-            st.write(f"**Recruiters:** {selected['Recruiters']}")
-            st.write(f"**Status:** {selected['Status']}")
+            values[0].metric("Candidates", int(selected.get("Candidates", 0)))
+            values[1].metric("Open pipeline", int(selected.get("Open Positions", 0)))
+            st.write(f"**Department head:** {selected.get('Department Head', 'Unassigned')}")
+            st.write(f"**Recruiters:** {selected.get('Recruiters', 0)}")
+            st.write(f"**Status:** {selected.get('Status', 'Active')}")
     with activity_col:
         with st.container(border=True):
             st.subheader("Hiring mix")
-            stage_counts = selected_candidates.groupby("Current Stage").size().reset_index(name="Candidates")
-            render_bar_chart(stage_counts, "Current Stage", "Candidates", height=250, title="Candidates by stage")
+            if selected_candidates.empty or "Current Stage" not in selected_candidates.columns:
+                st.caption("No candidate data for this department.")
+            else:
+                stage_counts = selected_candidates.groupby("Current Stage").size().reset_index(name="Candidates")
+                render_bar_chart(stage_counts, "Current Stage", "Candidates", height=250, title="Candidates by stage")
 
     st.markdown('<div class="hf-section-title">Department comparison</div>', unsafe_allow_html=True)
-    chart_data = departments[["Department Name", "Candidates"]].rename(columns={"Department Name": "Department"})
-    render_bar_chart(chart_data, "Department", "Candidates", height=300, title="Candidate distribution")
+    if "Department Name" in departments.columns and "Candidates" in departments.columns:
+        chart_data = departments[["Department Name", "Candidates"]].rename(columns={"Department Name": "Department"})
+        render_bar_chart(chart_data, "Department", "Candidates", height=300, title="Candidate distribution")
 
 
 def main() -> None:

@@ -11,7 +11,7 @@ def candidate_table(df: pd.DataFrame) -> None:
     st.dataframe(
         df,
         hide_index=True,
-        width="stretch",
+        use_container_width=True,
         height=520,
         column_config={
             "Candidate ID": st.column_config.TextColumn("Candidate ID"),

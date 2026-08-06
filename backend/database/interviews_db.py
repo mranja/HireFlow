@@ -9,7 +9,7 @@ from typing import Any, Generator
 import pandas as pd
 import streamlit as st
 
-from HireFlow.backend.utils.constants import SQLITE_DB_PATH
+from ..utils.constants import SQLITE_DB_PATH
 
 
 @contextmanager

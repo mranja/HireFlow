@@ -119,6 +119,7 @@ def save_candidate(
         ignore_index=True,
     )
     updated_candidates.to_csv(csv_path, index=False)
+    load_candidates.clear()
     return updated_candidates
 
 

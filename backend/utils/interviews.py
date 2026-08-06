@@ -12,8 +12,8 @@ from typing import Any, Mapping
 
 import pandas as pd
 
-from backend.utils.candidates import load_candidates
-from backend.utils.constants import (
+from .candidates import load_candidates
+from .constants import (
     CANDIDATES_CSV_PATH,
     INTERVIEW_COLUMNS,
     INTERVIEW_RESULTS,

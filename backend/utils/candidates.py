@@ -14,7 +14,7 @@ from typing import Any, Mapping
 import pandas as pd
 import streamlit as st
 
-from backend.utils.constants import (
+from .constants import (
     ALL_FILTER_OPTION,
     CANDIDATE_COLUMNS,
     CANDIDATES_CSV_PATH,
@@ -127,6 +127,7 @@ def save_candidate(
         ignore_index=True,
     )
     updated_candidates.to_csv(csv_path, index=False)
+    load_candidates.clear()
     return updated_candidates
 
 
@@ -217,6 +218,7 @@ def update_candidate_stage(
 
     candidates.loc[match, "Current Stage"] = new_stage
     candidates.to_csv(csv_path, index=False)
+    load_candidates.clear()
     return candidates
 
 
@@ -249,4 +251,5 @@ def mark_candidate_dropped(
     candidates.loc[match, "Status"] = "Rejected"
     candidates.loc[match, "Drop-off Reason"] = drop_off_reason
     candidates.to_csv(csv_path, index=False)
+    load_candidates.clear()
     return candidates

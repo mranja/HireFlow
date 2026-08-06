@@ -73,13 +73,13 @@ def paginate_dataframe(
 
     with control_cols[3]:
         st.write("")
-        if st.button("Previous", disabled=current_page <= 1, width="stretch"):
+        if st.button("Previous", disabled=current_page <= 1, use_container_width=True):
             st.session_state[page_key] = current_page - 1
             st.rerun()
 
     with control_cols[4]:
         st.write("")
-        if st.button("Next", disabled=current_page >= total_pages, width="stretch"):
+        if st.button("Next", disabled=current_page >= total_pages, use_container_width=True):
             st.session_state[page_key] = current_page + 1
             st.rerun()
 

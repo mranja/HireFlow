@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from HireFlow.backend.utils.constants import (
+from ..utils.constants import (
     DROP_OFF_REASONS,
     SQLITE_DB_PATH,
     STAGES,

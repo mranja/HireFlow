@@ -179,25 +179,49 @@ def render_global_filters(
 
 
 def render_filter_context() -> GlobalFilterSelection:
-    """Show page-level filter status without applying any filtering logic."""
+    """Show page-level filter status for the active workspace filters."""
     selected_filters = get_global_filters()
     if selected_filters.has_selection():
         st.info(
-            "Showing data for the selected Department, Position, Stage, and Date Range. "
-            "Backend filtering will be applied later."
+            "Showing data for the selected workspace filters."
         )
-    else:
-        st.caption("Select filters to refine analytics.")
     return selected_filters
 
 
-# Backwards-compatible page controls. Their empty defaults deliberately avoid
-# inventing options before a backend provides them.
-DEPARTMENT_OPTIONS: tuple[str, ...] = ()
-STAGE_OPTIONS: tuple[str, ...] = ()
-EXPERIENCE_OPTIONS: tuple[str, ...] = ()
-STATUS_OPTIONS: tuple[str, ...] = ()
-POSITION_OPTIONS: tuple[str, ...] = ()
+def apply_global_filters(dataframe: "pd.DataFrame") -> "pd.DataFrame":
+    """Return a copy of a dataframe scoped to the active global filters."""
+    import pandas as pd
+
+    if dataframe is None or dataframe.empty:
+        return dataframe.copy() if isinstance(dataframe, pd.DataFrame) else pd.DataFrame()
+
+    filtered = dataframe.copy()
+    selection = get_global_filters()
+    column_filters = (
+        ("Department", selection.department),
+        ("Position", selection.position),
+        ("Current Stage", selection.stage),
+    )
+    for column, value in column_filters:
+        if value and column in filtered.columns:
+            filtered = filtered.loc[filtered[column].astype(str) == value]
+
+    if selection.date_range:
+        date_column = "Applied Date" if "Applied Date" in filtered.columns else "Date"
+        if date_column in filtered.columns:
+            dates = pd.to_datetime(filtered[date_column], errors="coerce")
+            start, end = selection.date_range
+            filtered = filtered.loc[dates.between(pd.Timestamp(start), pd.Timestamp(end))]
+    return filtered.copy()
+
+
+from utils.constants import DEPARTMENTS, POSITIONS, STAGES, STATUSES
+
+DEPARTMENT_OPTIONS: tuple[str, ...] = tuple(DEPARTMENTS)
+STAGE_OPTIONS: tuple[str, ...] = tuple(STAGES)
+POSITION_OPTIONS: tuple[str, ...] = tuple(POSITIONS)
+EXPERIENCE_OPTIONS: tuple[str, ...] = ("0-2 yrs", "3-5 yrs", "6-10 yrs", "10+ yrs")
+STATUS_OPTIONS: tuple[str, ...] = tuple(STATUSES)
 
 
 def search_box(
@@ -219,14 +243,15 @@ def _legacy_multiselect(
     key: str,
     on_change: FilterChangeHandler,
 ) -> list[str]:
-    """Retain existing page control APIs without hardcoded values."""
+    """Retain existing page control APIs with safe options fallback."""
+    opts = list(options) if options else []
     return st.multiselect(
         label,
-        options=options,
+        options=opts,
         placeholder=f"All {label.lower()}",
         key=key,
         on_change=on_change,
-        disabled=not options,
+        disabled=not opts,
     )
 
 
@@ -234,10 +259,11 @@ def department_filter(
     key: str = "candidate_department_filter",
     on_change: FilterChangeHandler = None,
 ) -> list[str]:
-    """Render a legacy department control using available dynamic options."""
+    """Render a department filter control using dynamic or default options."""
+    options = get_global_filter_options().departments or DEPARTMENT_OPTIONS
     return _legacy_multiselect(
         "Department",
-        get_global_filter_options().departments,
+        options,
         key,
         on_change,
     )
@@ -247,10 +273,11 @@ def stage_filter(
     key: str = "candidate_stage_filter",
     on_change: FilterChangeHandler = None,
 ) -> list[str]:
-    """Render a legacy stage control using available dynamic options."""
+    """Render a stage filter control using dynamic or default options."""
+    options = get_global_filter_options().stages or STAGE_OPTIONS
     return _legacy_multiselect(
         "Stage",
-        get_global_filter_options().stages,
+        options,
         key,
         on_change,
     )
@@ -260,10 +287,11 @@ def position_filter(
     key: str = "candidate_position_filter",
     on_change: FilterChangeHandler = None,
 ) -> list[str]:
-    """Render a legacy position control using available dynamic options."""
+    """Render a position filter control using dynamic or default options."""
+    options = get_global_filter_options().positions or POSITION_OPTIONS
     return _legacy_multiselect(
         "Position",
-        get_global_filter_options().positions,
+        options,
         key,
         on_change,
     )
@@ -273,7 +301,7 @@ def experience_filter(
     key: str = "candidate_experience_filter",
     on_change: FilterChangeHandler = None,
 ) -> list[str]:
-    """Render an empty backend-ready experience control for compatibility."""
+    """Render an experience band filter control."""
     return _legacy_multiselect("Experience", EXPERIENCE_OPTIONS, key, on_change)
 
 
@@ -281,5 +309,5 @@ def status_filter(
     key: str = "candidate_status_filter",
     on_change: FilterChangeHandler = None,
 ) -> list[str]:
-    """Render an empty backend-ready status control for compatibility."""
+    """Render a candidate status filter control."""
     return _legacy_multiselect("Status", STATUS_OPTIONS, key, on_change)

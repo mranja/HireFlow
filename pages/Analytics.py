@@ -17,8 +17,9 @@ from components.filters import render_filter_context
 from components.charts import render_bar_chart
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
-from components.states import loading_scope, render_empty_state, render_error_state
+from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
+from backend.utils.interviews import load_interviews
 
 INTERVIEW_ROUNDS = (
     "HR Screening",
@@ -48,13 +49,33 @@ def _apply_page_style() -> None:
         """
         <style>
         .block-container { max-width: 1440px; }
-        .hf-insight-card { background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.03); min-height: 106px; padding: 0.9rem 1rem; }
-        .hf-insight-label { color: #667085; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 0.35rem; text-transform: uppercase; }
-        .hf-insight-value { color: #101828; font-size: 1rem; font-weight: 700; }
+        .hf-insight-card { 
+            background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%); 
+            border: 1px solid var(--hf-border); 
+            border-radius: 14px; 
+            box-shadow: var(--hf-card-shadow); 
+            min-height: 106px; 
+            padding: 0.9rem 1rem; 
+            height: 100%;
+        }
+        .hf-insight-label { 
+            color: var(--hf-text-secondary); 
+            font-size: 12px; 
+            font-weight: 500; 
+            letter-spacing: 0.01em; 
+            margin-bottom: 0.35rem; 
+            text-transform: uppercase; 
+        }
+        .hf-insight-value { 
+            color: var(--hf-text-primary); 
+            font-size: 1rem; 
+            font-weight: 700; 
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
 
 def _render_header() -> None:
@@ -68,12 +89,28 @@ def _render_header() -> None:
             unsafe_allow_html=True,
         )
     with action_column:
-        st.caption("Last updated: Awaiting backend sync")
-        st.button("Export", disabled=True, use_container_width=True, help="Exports will be enabled after backend integration.")
+        st.caption("Updates when interview feedback is saved")
 
 
-def _build_kpis() -> list[dict[str, Any]]:
+def _build_kpis(interviews: pd.DataFrame) -> list[dict[str, Any]]:
     """Return the interview KPI configuration with backend-ready placeholders."""
+    ratings = pd.to_numeric(interviews.get("Rating"), errors="coerce")
+    results = interviews.get("Result", pd.Series(dtype=str)).astype(str)
+    total = len(interviews)
+    selected = int(results.eq("Selected").sum())
+    rejected = int(results.eq("Rejected").sum())
+    pending = int(results.eq("Pending").sum())
+    average = f"{ratings[ratings.gt(0)].mean():.1f}/5" if ratings.gt(0).any() else "N/A"
+    return [
+        {"title": "Total Interviews", "value": total, "icon": "Interviews", "subtitle": "Interview volume across selected criteria.", "trend_placeholder": "Live data", "status_color": "#2563eb"},
+        {"title": "Average Interview Rating", "value": average, "icon": "Rating", "subtitle": "Average candidate rating from completed feedback.", "trend_placeholder": "Live data", "status_color": "#7c3aed"},
+        {"title": "Total Interviewers", "value": interviews.get("Interviewer", pd.Series(dtype=str)).replace("", pd.NA).nunique(), "icon": "People", "subtitle": "Active interviewers contributing feedback.", "trend_placeholder": "Live data", "status_color": "#0f766e"},
+        {"title": "Selection Rate", "value": f"{selected / total * 100:.0f}%" if total else "0%", "icon": "Selected", "subtitle": "Candidates selected after interview rounds.", "trend_placeholder": f"{selected} selected", "status_color": "#16a34a"},
+        {"title": "Rejection Rate", "value": f"{rejected / total * 100:.0f}%" if total else "0%", "icon": "Rejected", "subtitle": "Candidates rejected after interview rounds.", "trend_placeholder": f"{rejected} rejected", "status_color": "#dc2626"},
+        {"title": "Pending Interviews", "value": pending, "icon": "Pending", "subtitle": "Interviews awaiting completion or feedback.", "trend_placeholder": "Live data", "status_color": "#d97706"},
+    ]
+
+    # Retained below for historical UI copy compatibility.
     return [
         {"title": "Total Interviews", "value": "—", "icon": "📅", "subtitle": "Interview volume across selected criteria.", "trend_placeholder": "Awaiting data", "status_color": "#2563eb"},
         {"title": "Average Interview Rating", "value": "—", "icon": "⭐", "subtitle": "Average candidate rating from completed feedback.", "trend_placeholder": "Awaiting data", "status_color": "#7c3aed"},
@@ -84,14 +121,36 @@ def _build_kpis() -> list[dict[str, Any]]:
     ]
 
 
-def _get_interviewer_performance_data() -> Sequence[Mapping[str, Any]] | None:
+def _get_interviewer_performance_data(interviews: pd.DataFrame) -> Sequence[Mapping[str, Any]]:
     """Return interviewer performance records once a backend service is connected."""
-    return None
+    if interviews.empty:
+        return []
+    working = interviews.copy()
+    working["Rating"] = pd.to_numeric(working["Rating"], errors="coerce").fillna(0)
+    grouped = working.groupby("Interviewer", dropna=False).agg(
+        **{
+            "Interviews Conducted": ("Interview ID", "size"),
+            "Average Rating": ("Rating", "mean"),
+            "Candidates Selected": ("Result", lambda values: int((values == "Selected").sum())),
+            "Candidates Rejected": ("Result", lambda values: int((values == "Rejected").sum())),
+        }
+    ).reset_index().rename(columns={"Interviewer": "Interviewer Name"})
+    grouped["Department"] = "Cross-functional"
+    grouped["Selection Rate"] = grouped["Candidates Selected"] / grouped["Interviews Conducted"] * 100
+    grouped["Average Feedback Time"] = "Recorded"
+    grouped["Performance Status"] = grouped["Average Rating"].map(lambda value: "Strong" if value >= 4 else "Needs review")
+    return grouped.sort_values("Average Rating", ascending=False).to_dict("records")
 
 
-def _get_round_outcome_data() -> Sequence[Mapping[str, Any]] | None:
+def _get_round_outcome_data(interviews: pd.DataFrame) -> Sequence[Mapping[str, Any]]:
     """Return round outcome records once a backend service is connected."""
-    return None
+    if interviews.empty:
+        return []
+    outcomes = interviews.pivot_table(index="Round", columns="Result", aggfunc="size", fill_value=0)
+    return [
+        {"round": round_name, "selected": values.get("Selected", 0), "rejected": values.get("Rejected", 0), "pending": values.get("Pending", 0)}
+        for round_name, values in outcomes.iterrows()
+    ]
 
 
 def _normalize_performance_data(data: Sequence[Mapping[str, Any]] | None) -> pd.DataFrame:
@@ -116,8 +175,8 @@ def _normalize_performance_data(data: Sequence[Mapping[str, Any]] | None) -> pd.
 def _render_analytics_empty_state(height: int = 220) -> None:
     render_empty_state(
         "No interview analytics available.",
-        "Waiting for backend integration.",
-        icon="📈",
+        "Schedule interviews or save feedback to populate this view.",
+        icon="analytics",
         height=height,
     )
 
@@ -167,7 +226,7 @@ def _render_recommendations() -> None:
     render_empty_state(
         "No recommendations yet.",
         "Recommendations will appear after interview performance and outcome data is connected.",
-        icon="💡",
+        icon="lightbulb",
     )
 
 
@@ -182,8 +241,9 @@ def render_page() -> None:
     try:
         with loading_scope("Loading analytics..."):
             st.markdown('<div class="hf-section-title">KPI Summary</div>', unsafe_allow_html=True)
-            render_kpi_grid(_build_kpis(), columns=3)
-            performance_data = _normalize_performance_data(_get_interviewer_performance_data())
+            interviews = load_interviews()
+            render_kpi_grid(_build_kpis(interviews), columns=3)
+            performance_data = _normalize_performance_data(_get_interviewer_performance_data(interviews))
     except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
         render_error_state(
             "Unable to load analytics",
@@ -196,7 +256,7 @@ def render_page() -> None:
     with rating_tab:
         _render_rating_chart(performance_data)
     with outcome_tab:
-        _render_round_outcome_chart(_get_round_outcome_data())
+        _render_round_outcome_chart(_get_round_outcome_data(interviews))
     st.divider()
     _render_performance_table(performance_data)
     st.divider()

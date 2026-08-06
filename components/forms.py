@@ -67,14 +67,14 @@ def candidate_form(form_key: str = "candidate_form") -> dict[str, Any] | None:
 
         with personal_left:
             name = st.text_input(
-                "Candidate Name",
+                "Candidate Name *",
                 placeholder="Enter full name",
                 key=_form_key(form_key, "name"),
             )
 
         with personal_mid:
             email = st.text_input(
-                "Email",
+                "Email *",
                 placeholder="candidate@example.com",
                 key=_form_key(form_key, "email"),
             )
@@ -91,7 +91,7 @@ def candidate_form(form_key: str = "candidate_form") -> dict[str, Any] | None:
 
         with professional_left:
             department = st.selectbox(
-                "Department",
+                "Department *",
                 ["", *DEPARTMENTS],
                 format_func=lambda value: "Select department" if value == "" else value,
                 key=_form_key(form_key, "department"),
@@ -99,7 +99,7 @@ def candidate_form(form_key: str = "candidate_form") -> dict[str, Any] | None:
 
         with professional_mid:
             position = st.selectbox(
-                "Position",
+                "Position *",
                 ["", *POSITIONS],
                 format_func=lambda value: "Select position" if value == "" else value,
                 key=_form_key(form_key, "position"),
@@ -119,14 +119,14 @@ def candidate_form(form_key: str = "candidate_form") -> dict[str, Any] | None:
 
         with recruitment_left:
             current_stage = st.selectbox(
-                "Current Stage",
+                "Current Stage *",
                 STAGES,
                 key=_form_key(form_key, "stage"),
             )
 
         with recruitment_mid:
             recruiter = st.selectbox(
-                "Recruiter",
+                "Recruiter *",
                 RECRUITERS,
                 key=_form_key(form_key, "recruiter"),
             )
@@ -143,12 +143,12 @@ def candidate_form(form_key: str = "candidate_form") -> dict[str, Any] | None:
             save_clicked = st.form_submit_button(
                 "Save Candidate",
                 type="primary",
-                width="stretch",
+                use_container_width=True,
             )
         with reset_col:
             reset_clicked = st.form_submit_button(
                 "Reset Form",
-                width="stretch",
+                use_container_width=True,
             )
 
     if reset_clicked:

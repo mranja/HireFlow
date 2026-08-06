@@ -37,9 +37,9 @@ def render_pipeline_style() -> None:
         <style>
         .hf-page-banner {
             border-radius: 12px;
-            border: 1px solid #d1d5db;
-            background: #f8fafc;
-            color: #0f172a;
+            border: 1px solid var(--hf-border);
+            background: var(--hf-surface-container);
+            color: var(--hf-text-primary);
             padding: 1rem 1.15rem;
             margin-bottom: 1.5rem;
         }
@@ -52,26 +52,26 @@ def render_pipeline_style() -> None:
             width: 100%;
         }
         .hf-pipeline-stage {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
+            background: var(--hf-surface);
+            border: 1px solid var(--hf-border);
+            border-radius: 12px;
             min-width: 210px;
             padding: 1rem;
             position: relative;
             flex: 0 0 auto;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+            box-shadow: var(--hf-card-shadow);
         }
         .hf-pipeline-stage--completed {
-            border-color: #d1fae5;
-            background: #ecfdf5;
+            border-color: var(--hf-success);
+            background: var(--hf-success-bg);
         }
         .hf-pipeline-stage--current {
-            border-color: #bfdbfe;
-            background: #eff6ff;
+            border-color: var(--hf-primary);
+            background: var(--hf-info-bg);
         }
         .hf-pipeline-stage--upcoming {
-            border-color: #e2e8f0;
-            background: #ffffff;
+            border-color: var(--hf-border);
+            background: var(--hf-surface);
         }
         .hf-stage-badge {
             align-items: center;
@@ -84,41 +84,41 @@ def render_pipeline_style() -> None:
             padding: 0.35rem 0.75rem;
         }
         .hf-stage-badge--completed {
-            background: #dcfce7;
-            color: #166534;
+            background: var(--hf-success-bg);
+            color: var(--hf-success);
         }
         .hf-stage-badge--current {
-            background: #dbeafe;
-            color: #1d4ed8;
+            background: var(--hf-info-bg);
+            color: var(--hf-info);
         }
         .hf-stage-badge--upcoming {
-            background: #f1f5f9;
-            color: #475569;
+            background: var(--hf-surface-container);
+            color: var(--hf-text-secondary);
         }
         .hf-stage-title {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 1rem;
             font-weight: 700;
             margin-bottom: 0.45rem;
         }
         .hf-stage-meta {
-            color: #475569;
+            color: var(--hf-text-secondary);
             font-size: 0.87rem;
             line-height: 1.5;
             margin-bottom: 0.25rem;
         }
         .hf-pipeline-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 20px;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+            background: var(--hf-surface);
+            border: 1px solid var(--hf-border);
+            border-radius: 12px;
+            box-shadow: var(--hf-card-shadow);
             padding: 1.25rem;
         }
         .hf-pipeline-avatar {
             align-items: center;
-            background: #c7d2fe;
+            background: var(--hf-info-bg);
             border-radius: 999px;
-            color: #1e3a8a;
+            color: var(--hf-primary);
             display: flex;
             font-size: 1.5rem;
             font-weight: 700;
@@ -128,18 +128,18 @@ def render_pipeline_style() -> None:
             width: 88px;
         }
         .hf-pipeline-title {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 1.4rem;
             font-weight: 700;
             margin: 0;
         }
         .hf-pipeline-subtitle {
-            color: #475569;
+            color: var(--hf-text-secondary);
             font-size: 0.95rem;
             margin: 0.25rem 0 0;
         }
         .hf-pipeline-label {
-            color: #64748b;
+            color: var(--hf-text-secondary);
             display: block;
             font-size: 0.75rem;
             font-weight: 700;
@@ -148,31 +148,31 @@ def render_pipeline_style() -> None:
             text-transform: uppercase;
         }
         .hf-pipeline-value {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 0.96rem;
             font-weight: 600;
             margin-bottom: 0.85rem;
         }
         .hf-pipeline-metric-caption {
-            color: #64748b;
+            color: var(--hf-text-secondary);
             font-size: 0.92rem;
             margin-top: 0.35rem;
         }
         .hf-pipeline-empty-state {
-            border: 1px dashed #cbd5e1;
-            border-radius: 16px;
-            background: #f8fafc;
-            color: #334155;
+            border: 1px dashed var(--hf-border);
+            border-radius: 12px;
+            background: var(--hf-surface-container);
+            color: var(--hf-text-secondary);
             padding: 1.2rem;
         }
         .hf-detail-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
+            background: var(--hf-surface);
+            border: 1px solid var(--hf-border);
+            border-radius: 12px;
             padding: 1.1rem;
         }
         .hf-detail-label {
-            color: #475569;
+            color: var(--hf-text-secondary);
             font-size: 0.78rem;
             font-weight: 700;
             letter-spacing: 0.02em;
@@ -180,7 +180,7 @@ def render_pipeline_style() -> None:
             margin-bottom: 0.35rem;
         }
         .hf-detail-value {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 0.95rem;
             font-weight: 600;
             margin-bottom: 0.9rem;
@@ -189,6 +189,7 @@ def render_pipeline_style() -> None:
         """,
         unsafe_allow_html=True,
     )
+
 
 
 def _sanitize_stage(stage: str) -> str:

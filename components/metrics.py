@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import Any, Sequence
 
 import streamlit as st
@@ -13,36 +14,67 @@ def _apply_metrics_style() -> None:
         """
         <style>
         .hf-kpi-card {
-            background: #ffffff;
-            border: 1px solid #d9ddea;
-            border-radius: 12px;
-            padding: 1.1rem;
-            min-height: 145px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%) !important;
+            border: 1px solid var(--hf-border) !important;
+            border-radius: 14px !important;
+            padding: 1rem 1.1rem !important;
+            min-height: 128px !important;
+            box-shadow: var(--hf-card-shadow) !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .hf-kpi-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+        .hf-kpi-title {
+            color: var(--hf-text-secondary) !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.04em !important;
+            text-transform: uppercase !important;
         }
         .hf-kpi-icon {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: rgba(37, 99, 235, 0.08);
-            color: #2563eb;
-            font-size: 1.1rem;
-            margin-bottom: 0.75rem;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: var(--hf-info-bg);
+            color: var(--hf-primary);
+            font-size: 0.95rem;
         }
-        .hf-kpi-title {
-            color: #101828;
-            font-size: 0.74rem;
-            font-weight: 700;
-            letter-spacing: .035em;
-            text-transform: uppercase;
+        .hf-kpi-body {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-top: 0.2rem;
+            flex-wrap: wrap;
+        }
+        .hf-kpi-value {
+            color: var(--hf-text-primary) !important;
+            font-size: 1.5rem !important;
+            font-weight: 700 !important;
+            font-feature-settings: "tnum" !important;
+            font-variant-numeric: tabular-nums !important;
+            line-height: 1.1 !important;
+        }
+        .hf-kpi-trend {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 999px !important;
         }
         .hf-kpi-subtitle {
-            color: #475467;
-            font-size: 0.84rem;
-            line-height: 1.5;
+            color: var(--hf-text-secondary) !important;
+            font-size: 0.82rem !important;
+            line-height: 1.35 !important;
             margin-top: 0.35rem;
         }
         </style>
@@ -59,21 +91,35 @@ def render_kpi_card(
     trend_placeholder: str | None = None,
     status_color: str = "#2563eb",
 ) -> None:
-    """Render a reusable KPI card with a placeholder-friendly layout."""
+    """Render a reusable KPI card with a clean, corporate minimal layout."""
     _apply_metrics_style()
+
+    trend = trend_placeholder or "Live"
+    trend_html = ""
+    if "▲" in trend or "+" in trend or "up" in trend.lower():
+        trend_html = f'<span class="hf-kpi-trend" style="background: var(--hf-success-bg); color: var(--hf-success);">{escape(trend)}</span>'
+    elif "▼" in trend or "-" in trend or "down" in trend.lower():
+        trend_html = f'<span class="hf-kpi-trend" style="background: var(--hf-danger-bg); color: var(--hf-danger);">{escape(trend)}</span>'
+    else:
+        trend_html = f'<span class="hf-kpi-trend" style="background: var(--hf-surface-container); color: var(--hf-text-secondary);">{escape(trend)}</span>'
 
     st.markdown(
         f"""
-        <div class="hf-kpi-card" style="border-left: 4px solid {status_color};">
-            <div class="hf-kpi-icon" style="background: {status_color}12; color: {status_color};">{icon}</div>
-            <div class="hf-kpi-title">{title}</div>
-            <div class="hf-kpi-subtitle">{subtitle}</div>
-            <div style="color:#172033;font-size:1.35rem;font-weight:750;line-height:1.1;margin:.65rem 0 .2rem;">{value}</div>
-            <div style="color:{status_color};font-size:.78rem;font-weight:650;">{trend_placeholder or "Awaiting data"}</div>
+        <div class="hf-kpi-card">
+            <div class="hf-kpi-header">
+                <span class="hf-kpi-title">{escape(title)}</span>
+                <span class="hf-kpi-icon">{icon}</span>
+            </div>
+            <div class="hf-kpi-body">
+                <span class="hf-kpi-value">{value}</span>
+                {trend_html}
+            </div>
+            <div class="hf-kpi-subtitle">{escape(subtitle)}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
 
 
 def render_kpi_grid(kpi_items: Sequence[dict[str, Any]], columns: int = 3) -> None:
@@ -93,3 +139,4 @@ def render_kpi_grid(kpi_items: Sequence[dict[str, Any]], columns: int = 3) -> No
                 trend_placeholder=str(item.get("trend_placeholder", "Awaiting data")),
                 status_color=str(item.get("status_color", "#2563eb")),
             )
+

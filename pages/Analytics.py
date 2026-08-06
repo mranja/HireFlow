@@ -17,7 +17,7 @@ from components.filters import render_filter_context
 from components.charts import render_bar_chart
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
-from components.states import loading_scope, render_empty_state, render_error_state
+from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
 INTERVIEW_ROUNDS = (
@@ -48,13 +48,33 @@ def _apply_page_style() -> None:
         """
         <style>
         .block-container { max-width: 1440px; }
-        .hf-insight-card { background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.03); min-height: 106px; padding: 0.9rem 1rem; }
-        .hf-insight-label { color: #667085; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 0.35rem; text-transform: uppercase; }
-        .hf-insight-value { color: #101828; font-size: 1rem; font-weight: 700; }
+        .hf-insight-card { 
+            background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%); 
+            border: 1px solid var(--hf-border); 
+            border-radius: 14px; 
+            box-shadow: var(--hf-card-shadow); 
+            min-height: 106px; 
+            padding: 0.9rem 1rem; 
+            height: 100%;
+        }
+        .hf-insight-label { 
+            color: var(--hf-text-secondary); 
+            font-size: 12px; 
+            font-weight: 500; 
+            letter-spacing: 0.01em; 
+            margin-bottom: 0.35rem; 
+            text-transform: uppercase; 
+        }
+        .hf-insight-value { 
+            color: var(--hf-text-primary); 
+            font-size: 1rem; 
+            font-weight: 700; 
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
 
 def _render_header() -> None:

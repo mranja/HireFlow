@@ -18,7 +18,7 @@ from components.filters import (
 )
 from components.forms import candidate_form
 from components.pagination import paginate_dataframe
-from components.ui import apply_design_system
+from components.ui import apply_design_system, render_status_chip
 from utils.candidates import load_candidates, save_candidate
 from utils.search import filter_candidates, get_experience_bucket, search_candidates
 
@@ -71,39 +71,16 @@ def _apply_page_style() -> None:
         """
         <style>
         .hf-page-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 1rem 1.1rem;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+            background: linear-gradient(180deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%);
+            border: 1px solid var(--hf-border);
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            box-shadow: var(--hf-card-shadow);
         }
         .block-container {
             padding-top: 1.5rem;
             padding-bottom: 2.5rem;
             max-width: 1440px;
-        }
-        .hf-breadcrumb {
-            color: #667085;
-            font-size: 0.92rem;
-            margin-bottom: 0.2rem;
-        }
-        .hf-page-title {
-            color: #101828;
-            font-size: 2.1rem;
-            font-weight: 700;
-            line-height: 1.2;
-            margin-bottom: 0.2rem;
-        }
-        .hf-page-subtitle {
-            color: #475467;
-            font-size: 1rem;
-            margin-bottom: 1rem;
-        }
-        .hf-section-title {
-            color: #101828;
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin: 0.2rem 0 0.35rem;
         }
         .hf-profile-header {
             align-items: center;
@@ -112,25 +89,25 @@ def _apply_page_style() -> None:
         }
         .hf-avatar {
             align-items: center;
-            background: #175cd3;
+            background: var(--hf-primary);
             border-radius: 999px;
             color: #ffffff;
             display: flex;
             font-size: 1.35rem;
             font-weight: 700;
-            height: 76px;
+            height: 64px;
             justify-content: center;
-            width: 76px;
+            width: 64px;
         }
         .hf-profile-name {
-            color: #101828;
-            font-size: 1.55rem;
+            color: var(--hf-text-primary);
+            font-size: 1.5rem;
             font-weight: 700;
             line-height: 1.2;
             margin: 0;
         }
         .hf-profile-meta {
-            color: #475467;
+            color: var(--hf-text-secondary);
             font-size: 0.95rem;
             margin-top: 0.2rem;
         }
@@ -140,91 +117,56 @@ def _apply_page_style() -> None:
             gap: 0.5rem;
             margin-top: 0.55rem;
         }
-        .hf-chip {
-            border-radius: 999px;
-            display: inline-flex;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 0.22rem 0.65rem;
-        }
-        .hf-chip-blue {
-            background: #eff8ff;
-            color: #175cd3;
-        }
-        .hf-chip-green {
-            background: #ecfdf3;
-            color: #067647;
-        }
-        .hf-chip-amber {
-            background: #fffaeb;
-            color: #b54708;
-        }
-        .hf-chip-red {
-            background: #fef3f2;
-            color: #b42318;
-        }
         .hf-field-card {
-            background: #ffffff;
-            border: 1px solid #eaecf0;
+            background-color: var(--hf-surface);
+            border: 1px solid var(--hf-border);
             border-radius: 8px;
-            min-height: 82px;
+            min-height: 76px;
             padding: 0.85rem;
         }
         .hf-field-label {
-            color: #667085;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0;
+            color: var(--hf-text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
             margin-bottom: 0.25rem;
             text-transform: uppercase;
         }
         .hf-field-value {
-            color: #101828;
+            color: var(--hf-text-primary);
             font-size: 0.98rem;
             font-weight: 600;
             overflow-wrap: anywhere;
         }
         .hf-tag {
-            background: #f2f4f7;
-            border: 1px solid #eaecf0;
+            background-color: var(--hf-surface-container);
+            border: 1px solid var(--hf-border);
             border-radius: 999px;
-            color: #344054;
+            color: var(--hf-text-primary);
             display: inline-flex;
             font-size: 0.82rem;
-            font-weight: 600;
+            font-weight: 500;
             margin: 0 0.35rem 0.35rem 0;
             padding: 0.22rem 0.65rem;
         }
         .hf-stage {
-            background: #ffffff;
-            border: 1px solid #eaecf0;
+            background-color: var(--hf-surface);
+            border: 1px solid var(--hf-border);
             border-radius: 8px;
-            color: #344054;
-            font-weight: 700;
+            color: var(--hf-text-primary);
+            font-weight: 600;
             padding: 0.65rem 0.8rem;
         }
         .hf-stage-current {
-            background: #eff8ff;
-            border-color: #84caff;
-            color: #175cd3;
+            background-color: var(--hf-info-bg);
+            border-color: var(--hf-primary);
+            color: var(--hf-primary);
         }
         .hf-stage-arrow {
-            color: #98a2b3;
+            color: var(--hf-text-secondary);
             font-size: 1.1rem;
             line-height: 1.5;
             text-align: center;
-        }
-        div[data-testid="stMetric"] {
-            background: #ffffff;
-            border: 1px solid #eaecf0;
-            border-radius: 8px;
-            padding: 1rem;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-        }
-        div[data-testid="stForm"] {
-            border: 1px solid #d0d5dd;
-            border-radius: 8px;
-            padding: 1.25rem;
         }
         </style>
         """,
@@ -233,7 +175,7 @@ def _apply_page_style() -> None:
 
 
 def _render_header() -> None:
-    """Render title and breadcrumb."""
+
     st.markdown(
         '<div class="hf-breadcrumb">Dashboard &gt; Candidates</div>',
         unsafe_allow_html=True,
@@ -306,7 +248,7 @@ def _render_toolbar() -> tuple[str, list[str], list[str], list[str], list[str]]:
     """Render search, filters, refresh, and add actions."""
     with st.container(border=True):
         search_col, dept_col, stage_col, exp_col, status_col = st.columns(
-            [1.6, 1.1, 1.25, 1.1, 1.1]
+            [1.7, 1.1, 1.25, 1.1, 1.1]
         )
 
         with search_col:
@@ -324,13 +266,13 @@ def _render_toolbar() -> tuple[str, list[str], list[str], list[str], list[str]]:
         with status_col:
             statuses = status_filter(on_change=_reset_candidate_page)
 
-        action_left, action_right, spacer = st.columns([1.1, 1.25, 5.5])
+        action_left, action_right, spacer = st.columns([0.95, 1.25, 5.8])
         with action_left:
-            if st.button("Refresh", width="stretch"):
+            if st.button("Refresh", use_container_width=True):
                 st.rerun()
 
         with action_right:
-            if st.button("Add Candidate", type="primary", width="stretch"):
+            if st.button("Add Candidate", type="primary", use_container_width=True):
                 st.session_state["show_candidate_form"] = True
 
     return search_term, departments, stages, experience_bands, statuses
@@ -415,7 +357,10 @@ def _selection_rows(selection_event: Any) -> list[int]:
 def _render_candidate_table(df: pd.DataFrame) -> None:
     """Render the paginated candidate table and store the selected candidate."""
     if df.empty:
-        st.info("No candidates match the current search and filters.")
+        st.markdown(
+            '<div class="hf-empty-state" style="padding:1.2rem; margin-bottom:1rem">No candidates match the current search and filters.</div>',
+            unsafe_allow_html=True,
+        )
         return
 
     paginated_df, _ = paginate_dataframe(df)
@@ -425,7 +370,7 @@ def _render_candidate_table(df: pd.DataFrame) -> None:
     selection_event = st.dataframe(
         table_df,
         hide_index=True,
-        width="stretch",
+        use_container_width=True,
         height=table_height,
         column_config=_table_column_config(),
         on_select="rerun",
@@ -737,7 +682,7 @@ def _render_documents_tab(candidate: pd.Series) -> None:
         data=resume_text,
         file_name=resume_name,
         mime="text/plain",
-        width="stretch",
+        use_container_width=True,
     )
 
 
@@ -804,20 +749,16 @@ def render_page() -> None:
         statuses=statuses,
     )
 
-    st.write("")
     _render_add_candidate_panel()
 
-    st.write("")
     st.markdown(
         '<div class="hf-section-title">Candidate List</div>',
         unsafe_allow_html=True,
     )
     _render_candidate_table(filtered_candidates)
 
-    st.write("")
     _render_summary_metrics(candidates, filtered_candidates)
 
-    st.write("")
     st.markdown(
         '<div class="hf-section-title">Candidate Details</div>',
         unsafe_allow_html=True,

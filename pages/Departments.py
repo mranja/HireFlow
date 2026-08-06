@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from components.filters import render_filter_context
-from components.states import loading_scope, render_empty_state, render_error_state
+from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
 DEPARTMENT_COLUMNS = [
@@ -55,30 +55,30 @@ def _apply_page_style() -> None:
             max-width: 1440px;
         }
         .hf-small-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
+            background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%);
+            border: 1px solid var(--hf-border);
+            border-radius: 14px;
             padding: 1rem;
-            min-height: 148px;
+            min-height: 130px;
         }
         .hf-card-label {
-            color: #475569;
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
+            color: var(--hf-text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
             margin-bottom: 0.35rem;
             text-transform: uppercase;
         }
         .hf-card-value {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 1rem;
             font-weight: 700;
-            margin-bottom: 1rem;
+            margin-bottom: 0.75rem;
         }
         .hf-card-note {
-            color: #64748b;
-            font-size: 0.9rem;
-            line-height: 1.6;
+            color: var(--hf-text-secondary);
+            font-size: 0.88rem;
+            line-height: 1.5;
         }
         .hf-metric-grid {
             gap: 1rem;
@@ -93,33 +93,33 @@ def _apply_page_style() -> None:
             justify-content: center;
         }
         .hf-activity-item {
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            background: #ffffff;
+            border: 1px solid var(--hf-border);
+            border-radius: 12px;
+            background-color: var(--hf-surface);
             padding: 1rem;
             margin-bottom: 0.8rem;
         }
         .hf-activity-title {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 1rem;
             font-weight: 700;
             margin-bottom: 0.25rem;
         }
         .hf-activity-meta {
-            color: #64748b;
+            color: var(--hf-text-secondary);
             font-size: 0.92rem;
             line-height: 1.5;
         }
         .hf-detail-label {
-            color: #475569;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.03em;
+            color: var(--hf-text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
             margin-bottom: 0.35rem;
             text-transform: uppercase;
         }
         .hf-detail-value {
-            color: #0f172a;
+            color: var(--hf-text-primary);
             font-size: 0.95rem;
             font-weight: 600;
             margin-bottom: 1rem;
@@ -132,17 +132,11 @@ def _apply_page_style() -> None:
         .hf-disabled-button {
             opacity: 0.65;
         }
-        div[data-testid="stMetric"] {
-            border-radius: 16px;
-            box-shadow: none;
-            border: 1px solid #e2e8f0;
-            background: #ffffff;
-            padding: 1rem;
-        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
 
 def _render_header() -> None:

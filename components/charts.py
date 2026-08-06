@@ -38,17 +38,22 @@ def _render_empty_placeholder(message: str = "No chart data available.") -> None
 
 
 def _build_common_layout(title: str, x_axis_title: str | None = None, y_axis_title: str | None = None) -> dict[str, Any]:
-    """Create a shared Plotly layout configuration for consistent styling."""
+    """Create a shared Plotly layout configuration consistent with Light / Dark theme tokens."""
+    is_dark = st.session_state.get("theme", "light") == "dark"
+    paper_bg = "#1E293B" if is_dark else "#FFFFFF"
+    text_color = "#F1F5F9" if is_dark else "#0F172A"
+    grid_color = "#334155" if is_dark else "#E2E8F0"
+
     return {
-        "template": "plotly_white",
+        "template": "plotly_dark" if is_dark else "plotly_white",
         "margin": dict(l=24, r=24, t=60, b=24),
-        "paper_bgcolor": "white",
-        "plot_bgcolor": "white",
-        "title": {"text": title, "x": 0.05, "xanchor": "left", "font": {"size": 18, "family": "Inter, Arial, sans-serif"}},
-        "font": {"family": "Inter, Arial, sans-serif", "size": 13, "color": "#334155"},
-        "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0},
-        "xaxis": {"title": x_axis_title or "", "showgrid": False, "zeroline": False},
-        "yaxis": {"title": y_axis_title or "", "showgrid": True, "gridcolor": "#e2e8f0"},
+        "paper_bgcolor": paper_bg,
+        "plot_bgcolor": paper_bg,
+        "title": {"text": title, "x": 0.05, "xanchor": "left", "font": {"size": 18, "family": "Inter, Arial, sans-serif", "color": text_color}},
+        "font": {"family": "Inter, Arial, sans-serif", "size": 13, "color": text_color},
+        "legend": {"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0, "font": {"color": text_color}},
+        "xaxis": {"title": x_axis_title or "", "showgrid": False, "zeroline": False, "color": text_color},
+        "yaxis": {"title": y_axis_title or "", "showgrid": True, "gridcolor": grid_color, "color": text_color},
     }
 
 
@@ -163,6 +168,21 @@ def render_pie_chart(
     layout = _build_common_layout(title)
     layout["showlegend"] = legend
     layout["height"] = height
+    layout["margin"] = dict(l=24, r=24, t=72, b=72 if legend else 24)
+    layout["title"] = {
+        "text": title,
+        "x": 0.04,
+        "xanchor": "left",
+        "y": 0.98,
+        "yanchor": "top",
+    }
+    layout["legend"] = {
+        "orientation": "h",
+        "yanchor": "top",
+        "y": -0.12,
+        "xanchor": "center",
+        "x": 0.5,
+    }
     fig.update_layout(**layout)
 
     st.plotly_chart(fig, use_container_width=True, height=height)

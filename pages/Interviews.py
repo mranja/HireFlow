@@ -128,34 +128,34 @@ def _apply_page_style() -> None:
             padding-top: 1.5rem;
         }
         .hf-breadcrumb {
-            color: #667085;
+            color: var(--hf-text-secondary);
             font-size: 0.92rem;
             margin-bottom: 0.2rem;
         }
         .hf-page-title {
-            color: #101828;
+            color: var(--hf-text-primary);
             font-size: 2.1rem;
             font-weight: 700;
-            letter-spacing: 0;
+            letter-spacing: -0.01em;
             line-height: 1.2;
             margin-bottom: 0.2rem;
         }
         .hf-page-subtitle {
-            color: #475467;
+            color: var(--hf-text-secondary);
             font-size: 1rem;
             margin-bottom: 1rem;
         }
         .hf-section-title {
-            color: #101828;
+            color: var(--hf-text-primary);
             font-size: 1.05rem;
             font-weight: 700;
             margin: 0.2rem 0 0.45rem;
         }
         .hf-empty-state {
-            background: #f9fafb;
-            border: 1px dashed #d0d5dd;
-            border-radius: 8px;
-            color: #475467;
+            background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%);
+            border: 1px dashed var(--hf-border);
+            border-radius: 12px;
+            color: var(--hf-text-secondary);
             padding: 1rem;
         }
         .hf-profile-header {
@@ -166,7 +166,7 @@ def _apply_page_style() -> None:
         }
         .hf-avatar {
             align-items: center;
-            background: #175cd3;
+            background: var(--hf-primary);
             border-radius: 999px;
             color: #ffffff;
             display: flex;
@@ -178,7 +178,7 @@ def _apply_page_style() -> None:
             width: 76px;
         }
         .hf-profile-name {
-            color: #101828;
+            color: var(--hf-text-primary);
             font-size: 1.35rem;
             font-weight: 700;
             line-height: 1.25;
@@ -186,7 +186,7 @@ def _apply_page_style() -> None:
             overflow-wrap: anywhere;
         }
         .hf-profile-meta {
-            color: #475467;
+            color: var(--hf-text-secondary);
             font-size: 0.95rem;
             margin-top: 0.25rem;
             overflow-wrap: anywhere;
@@ -205,71 +205,71 @@ def _apply_page_style() -> None:
             padding: 0.22rem 0.65rem;
         }
         .hf-chip-blue {
-            background: #eff8ff;
-            color: #175cd3;
+            background: var(--hf-info-bg);
+            color: var(--hf-info);
         }
         .hf-chip-green {
-            background: #ecfdf3;
-            color: #067647;
+            background: var(--hf-success-bg);
+            color: var(--hf-success);
         }
         .hf-chip-amber {
-            background: #fffaeb;
-            color: #b54708;
+            background: var(--hf-warning-bg);
+            color: var(--hf-warning);
         }
         .hf-chip-red {
-            background: #fef3f2;
-            color: #b42318;
+            background: var(--hf-danger-bg);
+            color: var(--hf-danger);
         }
         .hf-detail-group {
-            border-bottom: 1px solid #eaecf0;
+            border-bottom: 1px solid var(--hf-border);
             min-height: 64px;
             padding: 0.55rem 0;
         }
         .hf-detail-label {
-            color: #667085;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0;
+            color: var(--hf-text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
             margin-bottom: 0.2rem;
             text-transform: uppercase;
         }
         .hf-detail-value {
-            color: #101828;
+            color: var(--hf-text-primary);
             font-size: 0.96rem;
             font-weight: 600;
             overflow-wrap: anywhere;
         }
         .hf-timeline-item {
             align-items: center;
-            background: #ffffff;
-            border: 1px solid #eaecf0;
+            background-color: var(--hf-surface);
+            border: 1px solid var(--hf-border);
             border-radius: 8px;
-            color: #344054;
+            color: var(--hf-text-primary);
             display: flex;
             font-weight: 700;
             min-height: 44px;
             padding: 0.65rem 0.8rem;
         }
         .hf-timeline-current {
-            background: #eff8ff;
-            border-color: #84caff;
-            color: #175cd3;
+            background-color: var(--hf-info-bg);
+            border-color: var(--hf-primary);
+            color: var(--hf-primary);
         }
         .hf-timeline-arrow {
-            color: #98a2b3;
+            color: var(--hf-text-secondary);
             font-size: 1.1rem;
             line-height: 1.4;
             text-align: center;
         }
         div[data-testid="stMetric"] {
-            background: #ffffff;
-            border: 1px solid #eaecf0;
+            background-color: var(--hf-surface);
+            border: 1px solid var(--hf-border);
             border-radius: 8px;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+            box-shadow: var(--hf-card-shadow);
             padding: 1rem;
         }
         div[data-testid="stForm"] {
-            border: 1px solid #d0d5dd;
+            border: 1px solid var(--hf-border);
             border-radius: 8px;
             padding: 1.25rem;
         }
@@ -471,7 +471,7 @@ def _render_toolbar(
 
         with refresh_col:
             st.write("")
-            if st.button("Refresh", width="stretch"):
+            if st.button("Refresh", use_container_width=True):
                 st.rerun()
 
     return search_term, departments, rounds, statuses
@@ -592,7 +592,7 @@ def _render_interview_table(interviews: pd.DataFrame) -> dict[str, Any] | None:
     selection_event = st.dataframe(
         table_df,
         hide_index=True,
-        width="stretch",
+        use_container_width=True,
         height=table_height,
         column_config=_table_column_config(),
         on_select="rerun",
@@ -833,12 +833,12 @@ def _render_feedback_form(record: Mapping[str, Any] | None) -> None:
             save_clicked = st.form_submit_button(
                 "Save Feedback",
                 type="primary",
-                width="stretch",
+                use_container_width=True,
             )
         with reset_col:
             reset_clicked = st.form_submit_button(
                 "Reset Form",
-                width="stretch",
+                use_container_width=True,
             )
         with spacer_col:
             st.write("")
@@ -919,7 +919,7 @@ def _render_candidate_details_panel(record: Mapping[str, Any] | None) -> None:
         st.button(
             "Download Resume",
             disabled=True,
-            width="stretch",
+            use_container_width=True,
             help="Resume download will be enabled when backend storage is connected.",
         )
 

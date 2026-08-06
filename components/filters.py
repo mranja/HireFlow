@@ -186,8 +186,6 @@ def render_filter_context() -> GlobalFilterSelection:
             "Showing data for the selected Department, Position, Stage, and Date Range. "
             "Backend filtering will be applied later."
         )
-    else:
-        st.caption("Select filters to refine analytics.")
     return selected_filters
 
 

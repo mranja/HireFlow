@@ -13,7 +13,7 @@ from components.charts import render_bar_chart, render_pie_chart
 from components.filters import render_filter_context
 from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
-from components.states import loading_scope, render_empty_state, render_error_state
+from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system, render_page_header
 from utils.analytics import department_breakdown
 from utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
@@ -175,6 +175,7 @@ def render_page() -> None:
             "No reports generated.",
             "Apply filters and click Generate report to prepare the preview.",
             icon="📄",
+            height=180,
         )
         return
     _render_preview(sources)

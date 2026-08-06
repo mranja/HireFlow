@@ -12,10 +12,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from HireFlow.backend.utils.constants import SQLITE_DB_PATH
+from backend.utils.constants import SQLITE_DB_PATH
 
-# Also apply to the top-level database copy used by the frontend utils.
-_FRONTEND_DB_PATH = Path(__file__).resolve().parents[2] / "database" / "hireflow.db"
+
 
 # ---------------------------------------------------------------------------
 # Index definitions
@@ -62,7 +61,7 @@ def main() -> None:
     print("HireFlow — SQLite Index Migration")
     print("=" * 40)
 
-    for db_path in (SQLITE_DB_PATH, _FRONTEND_DB_PATH):
+    for db_path in (SQLITE_DB_PATH,):
         apply_indexes(db_path)
 
     print("\nDone.")

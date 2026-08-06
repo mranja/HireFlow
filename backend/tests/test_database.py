@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from HireFlow.backend.database import database as db
+from backend.database import database as db
 
 @pytest.fixture(autouse=True)
 def temp_db(tmp_path, monkeypatch):

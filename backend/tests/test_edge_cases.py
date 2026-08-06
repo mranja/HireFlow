@@ -10,16 +10,16 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from utils.candidates import (
+from backend.utils.candidates import (
     filter_candidates as csv_filter_candidates,
     search_candidates as csv_search_candidates,
 )
-from utils.search import (
+from backend.utils.search import (
     filter_candidates as search_filter_candidates,
     search_candidates as search_search_candidates,
 )
-from utils.exporters import dataframe_export_bundle
-from utils import analytics as a
+from backend.utils.exporters import dataframe_export_bundle
+from backend.utils import analytics as a
 
 
 # -----------------------------------------------------------------------

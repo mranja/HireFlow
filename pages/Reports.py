@@ -15,8 +15,8 @@ from components.metrics import render_kpi_grid
 from components.pagination import paginate_dataframe
 from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system, render_page_header
-from utils.analytics import department_breakdown
-from utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
+from backend.utils.analytics import department_breakdown
+from backend.utils.exporters import dataframe_export_bundle, has_openpyxl, has_reportlab
 
 
 def _report_sources() -> dict[str, pd.DataFrame]:

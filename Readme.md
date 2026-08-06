@@ -8,8 +8,8 @@ Recruitment data is often scattered across multiple systems, making it difficult
 
 ## Documentation
 
-- [Architecture Diagram & Component Breakdown](ARCHITECTURE.md)
-- [CI/CD Workflow & Deployment](CI_CD_WORKFLOW.md)
+- [Architecture Diagram & Component Breakdown](docs/ARCHITECTURE.md)
+- [CI/CD Workflow & Deployment](docs/CI_CD_WORKFLOW.md)
 
 ## Key Features
 

@@ -215,7 +215,7 @@ def apply_global_filters(dataframe: "pd.DataFrame") -> "pd.DataFrame":
     return filtered.copy()
 
 
-from utils.constants import DEPARTMENTS, POSITIONS, STAGES, STATUSES
+from backend.utils.constants import DEPARTMENTS, POSITIONS, STAGES, STATUSES
 
 DEPARTMENT_OPTIONS: tuple[str, ...] = tuple(DEPARTMENTS)
 STAGE_OPTIONS: tuple[str, ...] = tuple(STAGES)

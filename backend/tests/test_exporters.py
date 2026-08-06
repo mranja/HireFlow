@@ -7,7 +7,7 @@ from io import BytesIO
 import pandas as pd
 import pytest
 
-from utils import exporters as e
+from backend.utils import exporters as e
 
 
 def _sample_frame() -> pd.DataFrame:

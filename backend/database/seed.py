@@ -21,9 +21,9 @@ import sqlite3
 from contextlib import contextmanager
 from typing import Generator
 
-from HireFlow.backend.database.interviews_db import INTERVIEWS_TABLE_SQL
-from HireFlow.backend.database.database import CANDIDATES_TABLE_SQL, init_db
-from HireFlow.backend.utils.constants import SQLITE_DB_PATH
+from backend.database.interviews_db import INTERVIEWS_TABLE_SQL
+from backend.database.database import CANDIDATES_TABLE_SQL, init_db
+from backend.utils.constants import SQLITE_DB_PATH
 
 
 # ---------------------------------------------------------------------------

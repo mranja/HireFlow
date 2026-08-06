@@ -2,8 +2,8 @@
 import pandas as pd
 import pytest
 
-from HireFlow.backend.utils import candidates as c
-from HireFlow.backend.utils import interviews as iv
+from backend.utils import candidates as c
+from backend.utils import interviews as iv
 
 
 @pytest.fixture

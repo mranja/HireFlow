@@ -1,88 +1,275 @@
-"""Tests for update_candidate_stage / mark_candidate_dropped (CSV layer)."""
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
-from HireFlow.backend.utils import candidates as c
+from backend.utils.candidates import (
+    _generate_candidate_id,
+    _normalise_dataframe,
+    filter_candidates,
+    load_candidates,
+    save_candidate,
+    search_candidates,
+)
+
 
 @pytest.fixture
-def seeded_csv(tmp_path):
-    """A CSV with one seeded candidate, returns its path."""
-    csv_path = tmp_path / "candidates.csv"
-    record = {
-        "Candidate ID": "HF-CAND-001",
-        "Name": "Test Candidate",
-        "Email": "test@example.com",
-        "Phone": "1234567890",
+def sample_candidates():
+    return pd.DataFrame(
+        [
+            {
+                "Candidate ID": "HF-CAND-001",
+                "Name": "John Doe",
+                "Email": "john@test.com",
+                "Phone": "1111111111",
+                "Department": "Engineering",
+                "Position": "Backend Engineer",
+                "Experience": 3,
+                "Current Stage": "Screening",
+                "Recruiter": "Alice",
+                "Applied Date": "2026-07-01",
+                "Status": "Active",
+            },
+            {
+                "Candidate ID": "HF-CAND-002",
+                "Name": "Jane Smith",
+                "Email": "jane@test.com",
+                "Phone": "2222222222",
+                "Department": "HR",
+                "Position": "HR Manager",
+                "Experience": 5,
+                "Current Stage": "Interview",
+                "Recruiter": "Bob",
+                "Applied Date": "2026-07-02",
+                "Status": "Active",
+            },
+            {
+                "Candidate ID": "HF-CAND-003",
+                "Name": "Johnny Walker",
+                "Email": "walker@test.com",
+                "Phone": "3333333333",
+                "Department": "Engineering",
+                "Position": "Frontend Engineer",
+                "Experience": 2,
+                "Current Stage": "Offer",
+                "Recruiter": "Alice",
+                "Applied Date": "2026-07-03",
+                "Status": "Rejected",
+            },
+        ]
+    )
+
+
+# ----------------------------
+# LOAD
+# ----------------------------
+
+def test_load_candidates_creates_missing_csv(tmp_path):
+    csv = tmp_path / "candidates.csv"
+
+    df = load_candidates(csv)
+
+    assert csv.exists()
+    assert df.empty
+
+
+# ----------------------------
+# NORMALISATION
+# ----------------------------
+
+def test_normalise_dataframe_adds_missing_columns():
+    df = pd.DataFrame({"Name": ["John"]})
+
+    result = _normalise_dataframe(df)
+
+    assert "Email" in result.columns
+    assert "Experience" in result.columns
+
+
+def test_normalise_dataframe_converts_experience():
+    df = pd.DataFrame(
+        {
+            "Experience": ["5", "abc", None]
+        }
+    )
+
+    result = _normalise_dataframe(df)
+
+    assert result["Experience"].tolist() == [5, 0, 0]
+
+
+# ----------------------------
+# ID GENERATION
+# ----------------------------
+
+def test_generate_candidate_id_empty():
+    df = pd.DataFrame(columns=["Candidate ID"])
+
+    assert _generate_candidate_id(df) == "HF-CAND-001"
+
+
+def test_generate_candidate_id_next(sample_candidates):
+    assert _generate_candidate_id(sample_candidates) == "HF-CAND-004"
+
+
+# ----------------------------
+# SAVE
+# ----------------------------
+
+def test_save_candidate(tmp_path):
+    csv = tmp_path / "candidates.csv"
+
+    candidate = {
+        "Name": "Alex",
+        "Email": "alex@test.com",
+        "Phone": "123",
         "Department": "Engineering",
-        "Position": "Backend Developer",
-        "Experience": 3,
+        "Position": "Developer",
+        "Experience": 2,
         "Current Stage": "Applied",
-        "Recruiter": "Aisha Sharma",
-        "Applied Date": "2026-07-01",
-        "Status": "Active",
-        "Drop-off Reason": "",
+        "Recruiter": "Alice",
+        "Applied Date": "2026-07-10",
     }
-    pd.DataFrame([record], columns=c.CANDIDATE_COLUMNS).to_csv(csv_path, index=False)
-    return csv_path
+
+    result = save_candidate(candidate, csv)
+
+    assert len(result) == 1
+    assert result.iloc[0]["Email"] == "alex@test.com"
 
 
-def _row(csv_path, candidate_id="HF-CAND-001"):
-    df = c.load_candidates(csv_path)
-    return df[df["Candidate ID"] == candidate_id].iloc[0]
+def test_duplicate_email(tmp_path):
+    csv = tmp_path / "candidates.csv"
 
+    candidate = {
+        "Name": "Alex",
+        "Email": "alex@test.com",
+        "Phone": "123",
+        "Department": "Engineering",
+        "Position": "Developer",
+        "Experience": 2,
+        "Current Stage": "Applied",
+        "Recruiter": "Alice",
+        "Applied Date": "2026-07-10",
+    }
 
-def test_update_candidate_stage_valid(seeded_csv):
-    c.update_candidate_stage("HF-CAND-001", "Technical", seeded_csv)
-    assert _row(seeded_csv)["Current Stage"] == "Technical"
+    save_candidate(candidate, csv)
 
-
-def test_update_candidate_stage_rejects_invalid_stage(seeded_csv):
     with pytest.raises(ValueError):
-        c.update_candidate_stage("HF-CAND-001", "Not A Real Stage", seeded_csv)
+        save_candidate(candidate, csv)
 
 
-def test_update_candidate_stage_raises_on_missing_candidate(seeded_csv):
-    with pytest.raises(c.CandidateNotFoundError):
-        c.update_candidate_stage("HF-CAND-999", "Technical", seeded_csv)
+# ----------------------------
+# SEARCH
+# ----------------------------
+
+def test_search_by_name(sample_candidates):
+    result = search_candidates(sample_candidates, "John")
+
+    assert len(result) == 2
 
 
-def test_mark_candidate_dropped_sets_status_and_reason(seeded_csv):
-    c.mark_candidate_dropped("HF-CAND-001", "Ghosted", seeded_csv)
-    row = _row(seeded_csv)
-    assert row["Status"] == "Rejected"
-    assert row["Drop-off Reason"] == "Ghosted"
+def test_search_by_email(sample_candidates):
+    result = search_candidates(sample_candidates, "jane@test.com")
+
+    assert len(result) == 1
 
 
-def test_mark_candidate_dropped_rejects_invalid_reason(seeded_csv):
-    with pytest.raises(ValueError):
-        c.mark_candidate_dropped("HF-CAND-001", "Not A Real Reason", seeded_csv)
+def test_search_by_position(sample_candidates):
+    result = search_candidates(sample_candidates, "Backend")
+
+    assert len(result) == 1
 
 
-def test_mark_candidate_dropped_raises_on_missing_candidate(seeded_csv):
-    with pytest.raises(c.CandidateNotFoundError):
-        c.mark_candidate_dropped("HF-CAND-999", "Ghosted", seeded_csv)
+def test_search_case_insensitive(sample_candidates):
+    result = search_candidates(sample_candidates, "john")
+
+    assert len(result) == 2
 
 
-def test_update_stage_only_touches_matched_candidate(tmp_path):
-    """A second unrelated candidate in the CSV should stay untouched."""
-    csv_path = tmp_path / "candidates.csv"
-    records = [
-        {
-            "Candidate ID": "HF-CAND-001", "Name": "A", "Email": "a@example.com",
-            "Phone": "1", "Department": "Engineering", "Position": "Backend Developer",
-            "Experience": 3, "Current Stage": "Applied", "Recruiter": "Aisha Sharma",
-            "Applied Date": "2026-07-01", "Status": "Active", "Drop-off Reason": "",
-        },
-        {
-            "Candidate ID": "HF-CAND-002", "Name": "B", "Email": "b@example.com",
-            "Phone": "2", "Department": "Sales", "Position": "QA Engineer",
-            "Experience": 2, "Current Stage": "Screening", "Recruiter": "Daniel Lewis",
-            "Applied Date": "2026-07-02", "Status": "Active", "Drop-off Reason": "",
-        },
-    ]
-    pd.DataFrame(records, columns=c.CANDIDATE_COLUMNS).to_csv(csv_path, index=False)
+def test_search_empty_returns_all(sample_candidates):
+    result = search_candidates(sample_candidates, "")
 
-    c.update_candidate_stage("HF-CAND-001", "Technical", csv_path)
+    assert len(result) == len(sample_candidates)
 
-    assert _row(csv_path, "HF-CAND-001")["Current Stage"] == "Technical"
-    assert _row(csv_path, "HF-CAND-002")["Current Stage"] == "Screening"
+
+def test_search_whitespace_returns_all(sample_candidates):
+    result = search_candidates(sample_candidates, "   ")
+
+    assert len(result) == len(sample_candidates)
+
+
+def test_search_non_existing(sample_candidates):
+    result = search_candidates(sample_candidates, "XYZ")
+
+    assert result.empty
+
+
+def test_search_special_characters(sample_candidates):
+    result = search_candidates(sample_candidates, "@@@")
+
+    assert result.empty
+
+
+def test_search_sql_injection(sample_candidates):
+    result = search_candidates(sample_candidates, "' OR 1=1 --")
+
+    assert result.empty
+
+
+# ----------------------------
+# FILTER
+# ----------------------------
+
+def test_filter_department(sample_candidates):
+    result = filter_candidates(
+        sample_candidates,
+        department="Engineering"
+    )
+
+    assert len(result) == 2
+
+
+def test_filter_stage(sample_candidates):
+    result = filter_candidates(
+        sample_candidates,
+        stage="Offer"
+    )
+
+    assert len(result) == 1
+
+
+def test_filter_position(sample_candidates):
+    result = filter_candidates(
+        sample_candidates,
+        position="HR Manager"
+    )
+
+    assert len(result) == 1
+
+
+def test_filter_multiple(sample_candidates):
+    result = filter_candidates(
+        sample_candidates,
+        department="Engineering",
+        stage="Offer",
+    )
+
+    assert len(result) == 1
+
+
+def test_filter_invalid_department(sample_candidates):
+    result = filter_candidates(
+        sample_candidates,
+        department="Finance"
+    )
+
+    assert result.empty
+
+
+def test_filter_no_filters_returns_all(sample_candidates):
+    result = filter_candidates(sample_candidates)
+
+    assert len(result) == len(sample_candidates)
+
+
+

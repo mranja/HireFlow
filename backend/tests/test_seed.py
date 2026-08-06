@@ -10,9 +10,9 @@ import sqlite3
 
 import pytest
 
-from HireFlow.backend.database import database as db
-from HireFlow.backend.database import seed as seed_module
-from HireFlow.backend.database.seed import (
+from backend.database import database as db
+from backend.database import seed as seed_module
+from backend.database.seed import (
     SEED_CANDIDATES,
     SEED_INTERVIEWS,
     run_seed,
@@ -86,7 +86,7 @@ def test_run_seed_is_idempotent(tmp_path, monkeypatch):
 
 def test_seed_candidates_cover_all_departments():
     """SEED_CANDIDATES must include at least one row per expected department."""
-    from HireFlow.backend.utils.constants import DEPARTMENTS
+    from backend.utils.constants import DEPARTMENTS
 
     seeded_depts = {row[4] for row in SEED_CANDIDATES}  # index 4 = department
     assert seeded_depts == set(DEPARTMENTS)
@@ -94,7 +94,7 @@ def test_seed_candidates_cover_all_departments():
 
 def test_seed_candidates_cover_all_statuses():
     """SEED_CANDIDATES must include at least one row for every valid status."""
-    from HireFlow.backend.utils.constants import STATUSES
+    from backend.utils.constants import STATUSES
 
     seeded_statuses = {row[10] for row in SEED_CANDIDATES}  # index 10 = status
     assert seeded_statuses == set(STATUSES)
@@ -102,7 +102,7 @@ def test_seed_candidates_cover_all_statuses():
 
 def test_seed_candidates_cover_all_drop_off_reasons():
     """Every DROP_OFF_REASON must appear on at least one rejected candidate."""
-    from HireFlow.backend.utils.constants import DROP_OFF_REASONS
+    from backend.utils.constants import DROP_OFF_REASONS
 
     seeded_reasons = {
         row[11] for row in SEED_CANDIDATES if row[11]

@@ -6,7 +6,7 @@ import math
 
 import pandas as pd
 
-from utils import analytics as a
+from backend.utils import analytics as a
 
 
 def _sample_frame() -> pd.DataFrame:

@@ -19,8 +19,8 @@ from components.filters import (
 from components.forms import candidate_form
 from components.pagination import paginate_dataframe
 from components.ui import apply_design_system, render_status_chip
-from utils.candidates import load_candidates, save_candidate
-from utils.search import filter_candidates, get_experience_bucket, search_candidates
+from backend.utils.candidates import load_candidates, save_candidate
+from backend.utils.search import filter_candidates, get_experience_bucket, search_candidates
 
 TIMELINE_STAGES = [
     "Applied",

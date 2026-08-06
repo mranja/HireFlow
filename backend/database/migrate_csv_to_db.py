@@ -19,9 +19,9 @@ from typing import Generator
 
 import pandas as pd
 
-from HireFlow.backend.database.database import CANDIDATES_TABLE_SQL
-from HireFlow.backend.database.interviews_db import INTERVIEWS_TABLE_SQL
-from HireFlow.backend.utils.constants import (
+from backend.database.database import CANDIDATES_TABLE_SQL
+from backend.database.interviews_db import INTERVIEWS_TABLE_SQL
+from backend.utils.constants import (
     CANDIDATES_CSV_PATH,
     INTERVIEW_RESULTS,
     INTERVIEW_ROUNDS,

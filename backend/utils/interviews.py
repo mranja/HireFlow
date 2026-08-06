@@ -169,6 +169,12 @@ def get_interviews_for_candidate(
     df: pd.DataFrame, candidate_id: str
 ) -> pd.DataFrame:
     """Return all interview rounds for a single candidate."""
+    if df is None or df.empty:
+        return pd.DataFrame(columns=INTERVIEW_COLUMNS)
+
+    if not candidate_id or not str(candidate_id).strip():
+        return pd.DataFrame(columns=INTERVIEW_COLUMNS)
+
     return df.loc[df["Candidate ID"] == candidate_id].copy()
 
 
@@ -196,9 +202,15 @@ def update_interview(
     Unknown keys in `updates` are ignored rather than raising.
 
     Raises:
-        ValueError: if no valid fields were provided.
+        ValueError: if interview_id is empty or no valid fields were provided.
         InterviewNotFoundError: if interview_id doesn't exist.
     """
+    if not interview_id or not str(interview_id).strip():
+        raise ValueError("interview_id is required and cannot be empty.")
+
+    if not isinstance(updates, Mapping) or not updates:
+        raise ValueError("No valid fields provided to update.")
+
     valid_updates = {k: v for k, v in updates.items() if k in _UPDATABLE_FIELDS}
     if not valid_updates:
         raise ValueError("No valid fields provided to update.")
@@ -220,8 +232,12 @@ def delete_interview(
     """Delete an interview record by id.
 
     Raises:
+        ValueError: if interview_id is empty.
         InterviewNotFoundError: if interview_id doesn't exist.
     """
+    if not interview_id or not str(interview_id).strip():
+        raise ValueError("interview_id is required and cannot be empty.")
+
     interviews = load_interviews(csv_path)
     match = _locate_interview(interviews, interview_id)
 

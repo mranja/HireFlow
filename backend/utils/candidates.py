@@ -133,6 +133,9 @@ def save_candidate(
 
 def search_candidates(df: pd.DataFrame, search_term: str) -> pd.DataFrame:
     """Search candidates by name, email, or position."""
+    if df is None or df.empty:
+        return pd.DataFrame(columns=CANDIDATE_COLUMNS)
+
     if not search_term or not search_term.strip():
         return df.copy()
 
@@ -158,6 +161,9 @@ def filter_candidates(
     position: str = ALL_FILTER_OPTION,
 ) -> pd.DataFrame:
     """Filter candidates by department, recruitment stage, and position."""
+    if df is None or df.empty:
+        return pd.DataFrame(columns=CANDIDATE_COLUMNS)
+
     filtered_df = df.copy()
 
     if department and department != ALL_FILTER_OPTION:
@@ -201,6 +207,9 @@ def update_candidate_stage(
     Returns:
         The refreshed candidates dataframe.
     """
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
     if new_stage not in STAGES:
         raise ValueError(f"{new_stage!r} is not a valid pipeline stage.")
 
@@ -230,6 +239,9 @@ def mark_candidate_dropped(
     Returns:
         The refreshed candidates dataframe.
     """
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
     if drop_off_reason not in DROP_OFF_REASONS:
         raise ValueError(f"{drop_off_reason!r} is not a valid drop-off reason.")
 

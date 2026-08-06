@@ -140,7 +140,19 @@ def insert_candidate(candidate: dict[str, Any]) -> int:
 
     Returns:
         SQLite row id.
+
+    Raises:
+        TypeError: if candidate is not a dict.
+        ValueError: if required fields (Name, Email, Department, Position) are missing.
     """
+    if not isinstance(candidate, dict):
+        raise TypeError("candidate must be a dict.")
+
+    for required in ("Name", "Email", "Department", "Position"):
+        value = candidate.get(required)
+        if not value or not str(value).strip():
+            raise ValueError(f"{required} is required and cannot be empty.")
+
     init_db()
 
     sql_candidate = {}
@@ -170,11 +182,17 @@ def update_candidate(candidate_id: str, updates: dict[str, Any]) -> None:
 
     Raises:
         ValueError:
-            If no valid fields were provided.
+            If candidate_id is empty or no valid fields were provided.
 
         CandidateNotFoundError:
             If candidate does not exist.
     """
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
+    if not isinstance(updates, dict) or not updates:
+        raise ValueError("No valid fields provided to update.")
+
     valid_updates = {
         _COLUMN_TO_SQL[col]: value
         for col, value in updates.items()
@@ -212,9 +230,13 @@ def delete_candidate(candidate_id: str) -> None:
     Delete a candidate.
 
     Raises:
+        ValueError: if candidate_id is empty.
         CandidateNotFoundError:
             If candidate does not exist.
     """
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
     init_db()
 
     with _get_connection() as conn:
@@ -235,8 +257,14 @@ def delete_candidate(candidate_id: str) -> None:
 def update_candidate_stage(candidate_id: str, new_stage: str) -> None:
     """
     Update a candidate's pipeline stage.
+
+    Raises:
+        ValueError: if candidate_id is empty or new_stage is invalid.
     """
-    if new_stage not in STAGES:
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
+    if not new_stage or new_stage not in STAGES:
         raise ValueError(
             f"{new_stage!r} is not a valid pipeline stage."
         )
@@ -255,8 +283,14 @@ def mark_candidate_dropped(
 ) -> None:
     """
     Mark a candidate as rejected and store the drop-off reason.
+
+    Raises:
+        ValueError: if candidate_id is empty or drop_off_reason is invalid.
     """
-    if drop_off_reason not in DROP_OFF_REASONS:
+    if not candidate_id or not str(candidate_id).strip():
+        raise ValueError("candidate_id is required and cannot be empty.")
+
+    if not drop_off_reason or drop_off_reason not in DROP_OFF_REASONS:
         raise ValueError(
             f"{drop_off_reason!r} is not a valid drop-off reason."
         )

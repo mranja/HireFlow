@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import streamlit as st
+from dotenv import load_dotenv
+
+# Load environment variables from .env file if it exists
+load_dotenv()
 
 from backend.utils.candidates import load_candidates
 from components.filters import GlobalFilterOptions, set_global_filter_options

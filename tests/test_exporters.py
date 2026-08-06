@@ -5,6 +5,7 @@ from __future__ import annotations
 from io import BytesIO
 
 import pandas as pd
+import pytest
 
 from utils import exporters as e
 
@@ -26,6 +27,7 @@ def test_dataframe_to_csv_bytes_contains_headers():
     assert "Engineering" in text
 
 
+@pytest.mark.skipif(not e.has_openpyxl(), reason="openpyxl is not installed")
 def test_dataframe_to_excel_bytes_creates_workbook():
     payload = e.dataframe_to_excel_bytes(_sample_frame())
     assert payload[:2] == b"PK"
@@ -38,6 +40,7 @@ def test_dataframe_to_excel_bytes_creates_workbook():
     assert worksheet[2][0].value == "Engineering"
 
 
+@pytest.mark.skipif(not e.has_reportlab(), reason="reportlab is not installed")
 def test_dataframe_to_pdf_bytes_creates_pdf_header():
     payload = e.dataframe_to_pdf_bytes(_sample_frame(), title="Department Report")
     assert payload.startswith(b"%PDF")

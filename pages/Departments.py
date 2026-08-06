@@ -7,6 +7,8 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from backend.utils.candidates import load_candidates
+from components.charts import render_bar_chart
 from components.filters import render_filter_context
 from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
@@ -214,7 +216,7 @@ def _render_department_table() -> None:
         render_empty_state(
             "No department data available.",
             "Department records will appear here after backend integration.",
-            icon="🏢",
+            icon="building",
         )
         st.dataframe(department_df, hide_index=True, use_container_width=True)
         return
@@ -279,18 +281,18 @@ def _render_statistics_section() -> None:
     stat_cols = st.columns(2, gap="large")
     with stat_cols[0]:
         st.metric("Candidates per Department", "—")
-        render_empty_state("No chart data yet.", "Candidates per department will render here.", icon="📊", height=200)
+        render_empty_state("No chart data yet.", "Candidates per department will render here.", icon="analytics", height=200)
     with stat_cols[1]:
         st.metric("Recruiters per Department", "—")
-        render_empty_state("No chart data yet.", "Recruiters per department will render here.", icon="📊", height=200)
+        render_empty_state("No chart data yet.", "Recruiters per department will render here.", icon="analytics", height=200)
 
     stat_cols = st.columns(2, gap="large")
     with stat_cols[0]:
         st.metric("Open Positions", "—")
-        render_empty_state("No chart data yet.", "Open positions will render here.", icon="📊", height=200)
+        render_empty_state("No chart data yet.", "Open positions will render here.", icon="analytics", height=200)
     with stat_cols[1]:
         st.metric("Hiring Progress", "—")
-        render_empty_state("No chart data yet.", "Hiring progress will render here.", icon="📊", height=200)
+        render_empty_state("No chart data yet.", "Hiring progress will render here.", icon="analytics", height=200)
 
 
 def _render_activity_timeline() -> None:
@@ -327,6 +329,86 @@ def _render_action_panel() -> None:
             cols[index].button(label, disabled=True, use_container_width=True)
 
 
+def _department_summary(candidates: pd.DataFrame) -> pd.DataFrame:
+    """Create a department-level view from the persisted candidate records."""
+    if candidates.empty:
+        return _empty_department_dataframe()
+    source = candidates.loc[candidates["Department"].astype(str).str.strip().ne("")].copy()
+    if source.empty:
+        return _empty_department_dataframe()
+    summary = source.groupby("Department", dropna=False).agg(
+        **{
+            "Department Head": ("Recruiter", lambda values: next((str(value) for value in values if str(value).strip()), "Unassigned")),
+            "Recruiters": ("Recruiter", lambda values: values.replace("", pd.NA).nunique()),
+            "Candidates": ("Candidate ID", "size"),
+            "Open Positions": ("Current Stage", lambda values: int(values.isin(["Applied", "Screening", "Assessment"]).sum())),
+        }
+    ).reset_index().rename(columns={"Department": "Department Name"})
+    summary["Status"] = summary["Open Positions"].map(lambda count: "Hiring" if count else "Active")
+    summary["Created Date"] = "Candidate data"
+    return summary[DEPARTMENT_COLUMNS]
+
+
+def _render_live_department_workspace(candidates: pd.DataFrame) -> None:
+    """Render the functional departments workspace using existing candidate data."""
+    departments = _department_summary(candidates)
+    metrics = st.columns(5)
+    metrics[0].metric("Total Departments", len(departments))
+    metrics[1].metric("Active Departments", int(departments["Status"].isin(["Active", "Hiring"]).sum()))
+    metrics[2].metric("Total Recruiters", candidates["Recruiter"].replace("", pd.NA).nunique())
+    metrics[3].metric("Total Candidates", len(candidates))
+    metrics[4].metric("Open Positions", int(departments["Open Positions"].sum()) if not departments.empty else 0)
+
+    search_col, status_col, sort_col = st.columns([1.6, 1, 1])
+    with search_col:
+        search = st.text_input("Search departments", placeholder="Search by department or department head")
+    with status_col:
+        statuses = st.multiselect("Status", DEPARTMENT_STATUSES)
+    with sort_col:
+        sort_by = st.selectbox("Sort by", SORT_OPTIONS)
+    filtered = departments.copy()
+    if search.strip():
+        match = filtered[["Department Name", "Department Head"]].astype(str).apply(
+            lambda column: column.str.contains(search.strip(), case=False, regex=False)
+        ).any(axis=1)
+        filtered = filtered.loc[match]
+    if statuses:
+        filtered = filtered.loc[filtered["Status"].isin(statuses)]
+    filtered = filtered.sort_values(sort_by, kind="mergesort")
+
+    st.markdown('<div class="hf-section-title">Department List</div>', unsafe_allow_html=True)
+    if filtered.empty:
+        render_empty_state("No departments match these filters.", "Try clearing the search or create candidates with department details.")
+    else:
+        st.dataframe(filtered, hide_index=True, use_container_width=True, height=min(420, 80 + len(filtered) * 38))
+
+    if departments.empty:
+        return
+    selected_name = st.selectbox("Department details", departments["Department Name"].tolist())
+    selected = departments.loc[departments["Department Name"] == selected_name].iloc[0]
+    selected_candidates = candidates.loc[candidates["Department"] == selected_name]
+    details_col, activity_col = st.columns([1.1, 1], gap="large")
+    with details_col:
+        with st.container(border=True):
+            st.subheader(selected_name)
+            st.caption("Department operational summary")
+            values = st.columns(2)
+            values[0].metric("Candidates", int(selected["Candidates"]))
+            values[1].metric("Open pipeline", int(selected["Open Positions"]))
+            st.write(f"**Department head:** {selected['Department Head']}")
+            st.write(f"**Recruiters:** {selected['Recruiters']}")
+            st.write(f"**Status:** {selected['Status']}")
+    with activity_col:
+        with st.container(border=True):
+            st.subheader("Hiring mix")
+            stage_counts = selected_candidates.groupby("Current Stage").size().reset_index(name="Candidates")
+            render_bar_chart(stage_counts, "Current Stage", "Candidates", height=250, title="Candidates by stage")
+
+    st.markdown('<div class="hf-section-title">Department comparison</div>', unsafe_allow_html=True)
+    chart_data = departments[["Department Name", "Candidates"]].rename(columns={"Department Name": "Department"})
+    render_bar_chart(chart_data, "Department", "Candidates", height=300, title="Candidate distribution")
+
+
 def main() -> None:
     """Render the Department Management page."""
     _apply_page_style()
@@ -336,7 +418,7 @@ def main() -> None:
 
     try:
         with loading_scope("Fetching recruitment data..."):
-            _render_summary_metrics()
+            candidates = load_candidates()
     except Exception:  # noqa: BLE001 - keep the page usable instead of crashing
         render_error_state(
             "Unable to load departments",
@@ -344,17 +426,7 @@ def main() -> None:
         )
         return
 
-    st.divider()
-    _render_toolbar()
-    _render_department_table()
-    st.divider()
-    _render_department_details()
-    st.divider()
-    _render_statistics_section()
-    st.divider()
-    _render_activity_timeline()
-    st.divider()
-    _render_action_panel()
+    _render_live_department_workspace(candidates)
 
 
 if __name__ == "__main__":

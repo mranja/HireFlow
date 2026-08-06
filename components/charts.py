@@ -34,7 +34,7 @@ def _coerce_dataframe(data: Any) -> pd.DataFrame | None:
 
 def _render_empty_placeholder(message: str = "No chart data available.") -> None:
     """Render a professional empty-state message for charts."""
-    st.info(message, icon="📊")
+    st.info(message)
 
 
 def _build_common_layout(title: str, x_axis_title: str | None = None, y_axis_title: str | None = None) -> dict[str, Any]:

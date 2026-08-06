@@ -14,7 +14,7 @@ from typing import Any, Mapping
 import pandas as pd
 import streamlit as st
 
-from backend.utils.constants import (
+from .constants import (
     ALL_FILTER_OPTION,
     CANDIDATE_COLUMNS,
     CANDIDATES_CSV_PATH,

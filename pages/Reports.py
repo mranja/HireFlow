@@ -71,9 +71,9 @@ def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
     st.markdown("#### Executive report preview")
     render_kpi_grid(
         [
-            {"title": "Candidates", "value": len(candidates), "icon": "◉", "subtitle": "Candidate records in the current source.", "trend_placeholder": "Live source", "status_color": "#315cf3"},
-            {"title": "Interviews", "value": len(interviews), "icon": "◌", "subtitle": "Interview feedback records available.", "trend_placeholder": "Live source", "status_color": "#7c3aed"},
-            {"title": "Departments", "value": len(departments), "icon": "□", "subtitle": "Departments represented in hiring data.", "trend_placeholder": "Live source", "status_color": "#0f766e"},
+            {"title": "Candidates", "value": len(candidates), "icon": "candidates", "subtitle": "Candidate records in the current source.", "trend_placeholder": "Live source", "status_color": "#315cf3"},
+            {"title": "Interviews", "value": len(interviews), "icon": "interviews", "subtitle": "Interview feedback records available.", "trend_placeholder": "Live source", "status_color": "#7c3aed"},
+            {"title": "Departments", "value": len(departments), "icon": "departments", "subtitle": "Departments represented in hiring data.", "trend_placeholder": "Live source", "status_color": "#0f766e"},
         ],
         columns=3,
     )
@@ -81,7 +81,7 @@ def _render_preview(sources: dict[str, pd.DataFrame]) -> None:
     with section_cols[0]:
         st.markdown("#### Department summary")
         if departments.empty:
-            render_empty_state("No department summary.", "No department summary is available yet.", icon="🏢", height=150)
+            render_empty_state("No department summary.", "No department summary is available yet.", icon="departments", height=150)
         else:
             st.dataframe(departments, hide_index=True, use_container_width=True, height=250)
     with section_cols[1]:
@@ -174,7 +174,7 @@ def render_page() -> None:
         render_empty_state(
             "No reports generated.",
             "Apply filters and click Generate report to prepare the preview.",
-            icon="📄",
+            icon="reports",
             height=180,
         )
         return

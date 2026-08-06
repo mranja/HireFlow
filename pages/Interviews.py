@@ -13,6 +13,8 @@ import streamlit as st
 
 from components.filters import DEPARTMENT_OPTIONS, render_filter_context
 from components.ui import apply_design_system
+from backend.utils.candidates import load_candidates
+from backend.utils.interviews import load_interviews, update_interview
 
 INTERVIEW_ROUNDS = [
     "Screening",
@@ -323,6 +325,35 @@ def _records_to_dataframe(
             dataframe[column] = ""
 
     return dataframe[INTERVIEW_DATA_COLUMNS].copy()
+
+
+def _load_interview_records() -> pd.DataFrame:
+    """Join persisted interview feedback with the candidate details it needs."""
+    interviews = load_interviews()
+    candidates = load_candidates()
+    if interviews.empty:
+        return _empty_interview_dataframe()
+
+    candidate_columns = [
+        "Candidate ID", "Name", "Position", "Department", "Recruiter",
+        "Current Stage", "Applied Date", "Email", "Phone",
+    ]
+    merged = interviews.merge(
+        candidates[[column for column in candidate_columns if column in candidates.columns]],
+        on="Candidate ID",
+        how="left",
+    )
+    status = merged["Result"].fillna("").astype(str).str.strip()
+    merged["Status"] = status.map(
+        {"Selected": "Completed", "Rejected": "Completed", "Pending": "Pending Feedback"}
+    ).fillna("Pending Feedback")
+    merged["Candidate Name"] = merged.get("Name", "").fillna("Unknown candidate")
+    merged["Interview Round"] = merged["Round"].replace(
+        {"Technical": "Technical Interview", "HR": "HR Interview"}
+    )
+    merged["Interview Date"] = merged["Date"]
+    merged["Overall Rating"] = pd.to_numeric(merged["Rating"], errors="coerce").fillna(0)
+    return _records_to_dataframe(merged)
 
 
 def _summary_defaults() -> dict[str, Any]:
@@ -850,10 +881,34 @@ def _render_feedback_form(record: Mapping[str, Any] | None) -> None:
     if save_clicked and not decision:
         st.warning("Select a decision before saving feedback.")
     elif save_clicked:
-        st.info(
-            "Feedback capture is ready for backend integration; "
-            "no interview data has been persisted."
-        )
+        result = {"Pass": "Selected", "Hold": "Pending", "Reject": "Rejected"}[decision]
+        round_value = st.session_state[_feedback_key("round")]
+        backend_round = {"Technical Interview": "Technical", "HR Interview": "HR"}.get(round_value, round_value)
+        ratings = [
+            st.session_state[_feedback_key(field.lower().replace(" ", "_"))]
+            for field in RATING_FIELDS
+        ]
+        try:
+            update_interview(
+                _safe_value(record, "Interview ID", ""),
+                {
+                    "Round": backend_round,
+                    "Date": st.session_state[_feedback_key("date")].isoformat(),
+                    "Interviewer": st.session_state[_feedback_key("interviewer")].strip(),
+                    "Rating": round(sum(ratings) / len(ratings)),
+                    "Recommendation": decision,
+                    "Comments": st.session_state[_feedback_key("general_comments")].strip(),
+                    "Strengths": st.session_state[_feedback_key("strengths")].strip(),
+                    "Weaknesses": st.session_state[_feedback_key("weaknesses")].strip(),
+                    "Result": result,
+                },
+            )
+        except (ValueError, KeyError) as exc:
+            st.error(f"Unable to save interview feedback: {exc}")
+        else:
+            _clear_selected_interview()
+            st.success("Interview feedback saved.")
+            st.rerun()
 
 
 def _render_profile_header(record: Mapping[str, Any]) -> None:
@@ -977,7 +1032,7 @@ def render_page(
     _render_header()
     render_filter_context()
 
-    interviews = _records_to_dataframe(interview_records)
+    interviews = _records_to_dataframe(interview_records) if interview_records is not None else _load_interview_records()
     _render_summary_cards(interviews, summary_metrics)
 
     st.write("")

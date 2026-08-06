@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 from backend.utils.candidates import load_candidates
 from backend.utils.interviews import load_interviews
 from components.charts import render_bar_chart
-from components.filters import render_filter_context
+from components.filters import apply_global_filters, render_filter_context
 from components.state import loading_scope, render_empty_state, render_error_state
 from components.ui import apply_design_system
 
@@ -153,7 +153,7 @@ def _apply_page_style() -> None:
     )
 
 
-def _render_header() -> None:
+def _render_header(candidates: pd.DataFrame) -> None:
     left, right = st.columns([2.8, 1.2], gap="small")
     with left:
         st.markdown('<div class="hf-breadcrumb">Dashboard</div>', unsafe_allow_html=True)
@@ -169,8 +169,8 @@ def _render_header() -> None:
             st.selectbox("Date Range", ["Last 30 Days", "Last 90 Days", "This Year"],
                          key="dash_date_range", label_visibility="collapsed")
         with d_col:
-            st.selectbox("Department", ["All Departments", "Engineering", "Product", "Sales"],
-                         key="dash_dept_filter", label_visibility="collapsed")
+            departments = ["All Departments", *sorted(candidates["Department"].dropna().unique())]
+            st.selectbox("Department", departments, key="dash_dept_filter", label_visibility="collapsed")
 
 
 def _kpi_trend_html(trend: str) -> str:
@@ -315,13 +315,23 @@ def _render_dept_hiring(candidates: pd.DataFrame) -> None:
         )
 
 
-def _render_upcoming_interviews(candidates: pd.DataFrame) -> None:
-    sample_interviews = [
-        ("OCT", "24", "Marcus Thorne", "Senior Frontend Engineer", "10:00 AM"),
-        ("OCT", "25", "Elena Lundberg", "UX Designer", "02:00 PM"),
-        ("OCT", "26", "Jason Wu", "Cloud Architect", "11:30 AM"),
-    ]
-    for month, day, name, role, time in sample_interviews:
+def _render_upcoming_interviews(interviews: pd.DataFrame, candidates: pd.DataFrame) -> None:
+    if interviews.empty:
+        st.caption("No interviews have been scheduled.")
+        return
+    candidate_lookup = candidates.set_index("Candidate ID") if not candidates.empty else pd.DataFrame()
+    upcoming = interviews.copy()
+    upcoming["_date"] = pd.to_datetime(upcoming["Date"], errors="coerce")
+    upcoming = upcoming.sort_values("_date", na_position="last").head(4)
+    for _, interview in upcoming.iterrows():
+        interview_date = interview["_date"]
+        month = interview_date.strftime("%b").upper() if pd.notna(interview_date) else "TBD"
+        day = interview_date.strftime("%d") if pd.notna(interview_date) else "--"
+        candidate_id = str(interview.get("Candidate ID", ""))
+        candidate = candidate_lookup.loc[candidate_id] if candidate_id in candidate_lookup.index else None
+        name = candidate.get("Name", candidate_id) if candidate is not None else candidate_id
+        role = candidate.get("Position", interview.get("Round", "Interview")) if candidate is not None else interview.get("Round", "Interview")
+        time = str(interview.get("Round", "Interview"))
         st.markdown(
             f"""
             <div class="hf-interview-card">
@@ -344,9 +354,6 @@ def render_page() -> None:
     """Render the dashboard layout matching the HireFlow reference design."""
     _apply_page_style()
     apply_design_system()
-    _render_header()
-    render_filter_context()
-
     try:
         with loading_scope("Loading dashboard..."):
             candidates = load_candidates()
@@ -354,6 +361,14 @@ def render_page() -> None:
     except Exception:  # noqa: BLE001
         render_error_state("Unable to load dashboard", "Something went wrong while preparing the KPI overview.")
         return
+
+    _render_header(candidates)
+    render_filter_context()
+    candidates = apply_global_filters(candidates)
+    interviews = apply_global_filters(interviews)
+    dashboard_department = st.session_state.get("dash_dept_filter", "All Departments")
+    if dashboard_department != "All Departments":
+        candidates = candidates.loc[candidates["Department"] == dashboard_department]
 
     _render_kpi_strip(candidates, interviews)
 
@@ -395,12 +410,13 @@ def render_page() -> None:
     with interview_col:
         st.markdown(
             '<div class="hf-dash-card">'
-            '<div class="hf-dash-card-title">Upcoming Interviews '
-            '<a href="#" style="float:right;font-size:12px;color:var(--hf-primary);font-weight:500;text-decoration:none">View Calendar</a>'
-            '</div>',
+            '<div class="hf-dash-card-title">Upcoming Interviews</div>',
             unsafe_allow_html=True,
         )
-        _render_upcoming_interviews(candidates)
+        _render_upcoming_interviews(interviews, candidates)
+        if st.button("View Interview Calendar", key="dash_view_calendar", use_container_width=True):
+            st.session_state["hireflow_sidebar_nav"] = "Interviews"
+            st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
 

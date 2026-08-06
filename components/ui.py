@@ -5,6 +5,8 @@ from __future__ import annotations
 from html import escape
 import streamlit as st
 
+from components.icons import get_icon
+
 
 def render_status_chip(status: str) -> str:
     """Return an HTML snippet for a pill-shaped status chip matching HireFlow design tokens."""
@@ -12,13 +14,17 @@ def render_status_chip(status: str) -> str:
     s = val.lower()
     if s in {"active", "active pipeline", "hired", "joined", "pass", "accepted", "completed", "success"}:
         chip_cls = "hf-chip-success"
+        icon_svg = get_icon("check", size=12, color="var(--hf-success)")
     elif s in {"on hold", "hold", "paused", "pending", "pending feedback", "scheduled", "in progress"}:
         chip_cls = "hf-chip-warning"
+        icon_svg = get_icon("clock", size=12, color="var(--hf-warning)")
     elif s in {"rejected", "reject", "cancelled", "inactive", "failed"}:
         chip_cls = "hf-chip-danger"
+        icon_svg = get_icon("x", size=12, color="var(--hf-danger)")
     else:
         chip_cls = "hf-chip-info"
-    return f'<span class="hf-status-chip {chip_cls}">{escape(val)}</span>'
+        icon_svg = get_icon("info", size=12, color="var(--hf-info)")
+    return f'<span class="hf-status-chip {chip_cls}">{icon_svg}&nbsp;{escape(val)}</span>'
 
 
 def apply_design_system() -> None:
@@ -29,55 +35,55 @@ def apply_design_system() -> None:
     if is_dark:
         theme_vars = """
         :root {
-            --hf-primary: #2563EB;
-            --hf-primary-hover: #1D4ED8;
-            --hf-bg: #0F172A;
-            --hf-surface: #1E293B;
-            --hf-surface-container: #334155;
-            --hf-border: #334155;
-            --hf-text-primary: #F1F5F9;
-            --hf-text-secondary: #94A3B8;
-            --hf-sidebar-bg: #111827;
-            --hf-sidebar-border: #1E293B;
-            --hf-sidebar-active-bg: rgba(37, 99, 235, 0.20);
-            --hf-sidebar-active-text: #60A5FA;
-            --hf-success: #4ADE80;
-            --hf-success-bg: rgba(22, 163, 74, 0.22);
-            --hf-warning: #FBBF24;
-            --hf-warning-bg: rgba(217, 119, 6, 0.22);
-            --hf-danger: #F87171;
-            --hf-danger-bg: rgba(220, 38, 38, 0.22);
-            --hf-info: #60A5FA;
-            --hf-info-bg: rgba(29, 78, 216, 0.22);
-            --hf-input-bg: #1E293B;
-            --hf-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --hf-primary: #3b82f6;
+            --hf-primary-hover: #2563eb;
+            --hf-bg: #0b0f19;
+            --hf-surface: #111827;
+            --hf-surface-container: #1f2937;
+            --hf-border: rgba(255, 255, 255, 0.12);
+            --hf-text-primary: #f9fafb;
+            --hf-text-secondary: #9ca3af;
+            --hf-sidebar-bg: #0e131f;
+            --hf-sidebar-border: rgba(255, 255, 255, 0.08);
+            --hf-sidebar-active-bg: rgba(59, 130, 246, 0.22);
+            --hf-sidebar-active-text: #60a5fa;
+            --hf-success: #34d399;
+            --hf-success-bg: rgba(16, 185, 129, 0.18);
+            --hf-warning: #fbbf24;
+            --hf-warning-bg: rgba(245, 158, 11, 0.18);
+            --hf-danger: #f87171;
+            --hf-danger-bg: rgba(239, 68, 68, 0.18);
+            --hf-info: #60a5fa;
+            --hf-info-bg: rgba(59, 130, 246, 0.18);
+            --hf-input-bg: #1f2937;
+            --hf-card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
         }
         """
     else:
         theme_vars = """
         :root {
-            --hf-primary: #2563EB;
-            --hf-primary-hover: #1D4ED8;
-            --hf-bg: #F8FAFC;
-            --hf-surface: #FFFFFF;
-            --hf-surface-container: #F1F5F9;
-            --hf-border: #E2E8F0;
-            --hf-text-primary: #0F172A;
+            --hf-primary: #2563eb;
+            --hf-primary-hover: #1d4ed8;
+            --hf-bg: #f8fafc;
+            --hf-surface: #ffffff;
+            --hf-surface-container: #f1f5f9;
+            --hf-border: #e2e8f0;
+            --hf-text-primary: #0f172a;
             --hf-text-secondary: #475569;
-            --hf-sidebar-bg: #FFFFFF;
-            --hf-sidebar-border: #E2E8F0;
-            --hf-sidebar-active-bg: #EFF6FF;
-            --hf-sidebar-active-text: #2563EB;
-            --hf-success: #16A34A;
-            --hf-success-bg: #DCFCE7;
-            --hf-warning: #D97706;
-            --hf-warning-bg: #FEF3C7;
-            --hf-danger: #DC2626;
-            --hf-danger-bg: #FEE2E2;
-            --hf-info: #1D4ED8;
-            --hf-info-bg: #DBEAFE;
-            --hf-input-bg: #FFFFFF;
-            --hf-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+            --hf-sidebar-bg: #ffffff;
+            --hf-sidebar-border: #e2e8f0;
+            --hf-sidebar-active-bg: #eff6ff;
+            --hf-sidebar-active-text: #2563eb;
+            --hf-success: #16a34a;
+            --hf-success-bg: #dcfce7;
+            --hf-warning: #d97706;
+            --hf-warning-bg: #fef3c7;
+            --hf-danger: #dc2626;
+            --hf-danger-bg: #fee2e2;
+            --hf-info: #1d4ed8;
+            --hf-info-bg: #dbeafe;
+            --hf-input-bg: #ffffff;
+            --hf-card-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
         }
         """
 
@@ -112,22 +118,24 @@ def apply_design_system() -> None:
         }}
 
         .block-container, [data-testid="stMainBlockContainer"] {{
-            max-width: 1440px !important;
-            padding: 0 2rem 3rem !important;
+            max-width: 1600px !important;
+            padding: 1.5rem 2.5rem 3.5rem !important;
         }}
 
         /* ── Sidebar Styling ── */
         section[data-testid="stSidebar"] {{
             background-color: var(--hf-sidebar-bg) !important;
             border-right: 1px solid var(--hf-sidebar-border) !important;
+            min-width: 17.5rem !important;
+            width: 17.5rem !important;
         }}
 
         section[data-testid="stSidebar"] > div:first-child {{
-            padding: 1.25rem 1rem 1.5rem !important;
+            padding: 1.5rem 1rem 1.5rem !important;
         }}
 
         section[data-testid="stSidebarContent"] {{
-            padding-top: 1rem !important;
+            padding-top: 0.5rem !important;
         }}
 
         section[data-testid="stSidebarHeader"] {{
@@ -153,16 +161,17 @@ def apply_design_system() -> None:
 
         .hf-brand-mark {{
             align-items: center;
-            background: var(--hf-primary);
+            background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-hover) 100%);
             border-radius: 10px;
             color: #ffffff !important;
             display: inline-flex;
-            font-size: 0.85rem;
-            font-weight: 700;
-            height: 38px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            height: 40px;
             justify-content: center;
             letter-spacing: -0.02em;
-            width: 38px;
+            width: 40px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
         }}
 
         .hf-brand strong {{
@@ -187,17 +196,17 @@ def apply_design_system() -> None:
         }}
 
         section[data-testid="stSidebar"] [role="radiogroup"] {{
-            gap: 0.25rem;
+            gap: 0.35rem;
         }}
 
         section[data-testid="stSidebar"] [data-testid="stRadio"] label {{
-            border-radius: 8px !important;
+            border-radius: 10px !important;
             color: var(--hf-text-secondary) !important;
             font-size: 0.92rem !important;
             font-weight: 500 !important;
             min-height: 42px !important;
             padding: 0.6rem 0.85rem !important;
-            transition: all 0.15s ease !important;
+            transition: all 0.2s ease !important;
             width: 100% !important;
         }}
 
@@ -231,9 +240,9 @@ def apply_design_system() -> None:
             border-radius: 14px;
             display: flex;
             gap: 1.25rem;
-            margin: 0 -2rem 1.5rem;
+            margin: -1.5rem -2.5rem 2rem;
             min-height: 64px;
-            padding: 0 1.2rem;
+            padding: 0 2.5rem;
             position: relative;
             z-index: 2;
             background: linear-gradient(135deg, var(--hf-surface) 0%, var(--hf-surface-container) 100%);
@@ -247,32 +256,45 @@ def apply_design_system() -> None:
             border-radius: 999px;
             color: var(--hf-text-secondary);
             display: flex;
+            gap: 0.65rem;
             flex: 1;
             font-size: 0.88rem;
-            max-width: 520px;
-            padding: 0.55rem 0.85rem;
+            max-width: 580px;
+            padding: 0.55rem 1rem;
         }}
 
         .hf-shell-actions {{
             align-items: center;
             display: flex;
-            gap: 1rem;
+            gap: 1.15rem;
             margin-left: auto;
             color: var(--hf-text-secondary);
         }}
 
-        .hf-shell-icon {{
-            font-size: 1.15rem;
-            line-height: 1;
+        .hf-shell-icon-btn {{
+            align-items: center;
+            justify-content: center;
+            background: var(--hf-surface);
+            border: 1px solid var(--hf-border);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
             cursor: pointer;
             color: var(--hf-text-secondary);
+            transition: all 0.15s ease;
+        }}
+
+        .hf-shell-icon-btn:hover {{
+            background: var(--hf-surface-container);
+            color: var(--hf-text-primary);
         }}
 
         .hf-shell-user {{
             align-items: center;
             border-left: 1px solid var(--hf-border);
             display: flex;
-            gap: 0.65rem;
+            gap: 0.75rem;
             margin-left: 0.3rem;
             padding-left: 1.15rem;
             font-size: 0.88rem;
@@ -280,26 +302,18 @@ def apply_design_system() -> None:
             color: var(--hf-text-primary);
         }}
 
-        .hf-sidebar-cta {{
-            background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-hover) 100%);
-            border-radius: 12px;
-            color: white !important;
-            margin: 0.25rem 0 0.9rem;
-            padding: 0.8rem 0.95rem;
-            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
-        }}
-
         .hf-shell-avatar {{
             align-items: center;
-            background-color: var(--hf-info-bg);
+            background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-hover) 100%);
             border-radius: 50%;
-            color: var(--hf-primary);
+            color: white !important;
             display: inline-flex;
             font-size: 0.75rem;
             font-weight: 700;
-            height: 32px;
+            height: 34px;
             justify-content: center;
-            width: 32px;
+            width: 34px;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
         }}
 
         /* ── Typography System ── */
@@ -332,7 +346,7 @@ def apply_design_system() -> None:
             border: 1px solid var(--hf-border) !important;
             border-radius: 12px !important;
             box-shadow: var(--hf-card-shadow) !important;
-            padding: 1.1rem 1.15rem !important;
+            padding: 1.25rem 1.35rem !important;
             min-height: 140px !important;
             display: flex;
             flex-direction: column;
@@ -365,6 +379,9 @@ def apply_design_system() -> None:
         .hf-empty-icon, .hf-error-icon {{
             font-size: 1.2rem;
             margin-bottom: 0.1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }}
 
         @keyframes spin {{
@@ -409,7 +426,7 @@ def apply_design_system() -> None:
             font-weight: 700 !important;
         }}
 
-        /* ── Cards & Container Surfaces (12px radius, 1px border, soft shadow) ── */
+        /* ── Cards & Containers ── */
         .hf-page-card, .hf-card, .hf-report-card, .hf-placeholder-card, .hf-small-card, 
         .hf-insight-card, .hf-empty-state, .hf-table-placeholder, .hf-chart-placeholder, 
         .hf-loading-state, .hf-error-state, .hf-field-card {{
@@ -427,7 +444,7 @@ def apply_design_system() -> None:
             box-shadow: var(--hf-card-shadow) !important;
         }}
 
-        /* ── Status Chips (Pill-shaped 999px) ── */
+        /* ── Status Chips ── */
         .hf-status-chip, .hf-chip {{
             display: inline-flex;
             align-items: center;
@@ -437,7 +454,6 @@ def apply_design_system() -> None:
             font-weight: 600;
             line-height: 1.2;
             letter-spacing: 0;
-            text-transform: capitalize;
         }}
 
         .hf-chip-success, .hf-chip-green {{
@@ -469,7 +485,7 @@ def apply_design_system() -> None:
             padding: 1rem 1.15rem !important;
         }}
 
-        /* ── Buttons (8px radius) ── */
+        /* ── Buttons ── */
         div[data-testid="stButton"] > button, 
         div[data-testid="stDownloadButton"] > button,
         div[data-testid="stFormSubmitButton"] > button {{
@@ -482,16 +498,16 @@ def apply_design_system() -> None:
 
         div[data-testid="stButton"] > button[kind="primary"],
         div[data-testid="stFormSubmitButton"] > button[kind="primary"] {{
-            background-color: var(--hf-primary) !important;
+            background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-hover) 100%) !important;
             border: 1px solid var(--hf-primary) !important;
             color: #ffffff !important;
             font-weight: 600 !important;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2) !important;
         }}
 
         div[data-testid="stButton"] > button[kind="primary"]:hover,
         div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {{
-            background-color: var(--hf-primary-hover) !important;
-            border-color: var(--hf-primary-hover) !important;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3) !important;
         }}
 
         div[data-testid="stButton"] > button:not([kind="primary"]),
@@ -501,13 +517,7 @@ def apply_design_system() -> None:
             color: var(--hf-text-primary) !important;
         }}
 
-        div[data-testid="stButton"] > button:not([kind="primary"]):hover,
-        div[data-testid="stFormSubmitButton"] > button:not([kind="primary"]):hover {{
-            background-color: var(--hf-surface-container) !important;
-            border-color: var(--hf-border) !important;
-        }}
-
-        /* ── Inputs & Selects & Textareas (8px radius) ── */
+        /* ── Inputs ── */
         [data-baseweb="input"] > div, 
         [data-baseweb="select"] > div,
         [data-baseweb="textarea"] > div {{
@@ -523,14 +533,7 @@ def apply_design_system() -> None:
             color: var(--hf-text-primary) !important;
         }}
 
-        [data-baseweb="input"] > div:focus-within, 
-        [data-baseweb="select"] > div:focus-within,
-        [data-baseweb="textarea"] > div:focus-within {{
-            border-color: var(--hf-primary) !important;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
-        }}
-
-        /* ── Dataframes & Tables ── */
+        /* ── Dataframes ── */
         [data-testid="stDataFrame"] {{
             border: 1px solid var(--hf-border) !important;
             border-radius: 12px !important;
@@ -538,12 +541,11 @@ def apply_design_system() -> None:
             background-color: var(--hf-surface) !important;
         }}
 
-        /* Table header row styling */
         [data-testid="stDataFrame"] th, div[role="columnheader"] {{
             background-color: var(--hf-surface-container) !important;
             color: var(--hf-text-secondary) !important;
             font-size: 12px !important;
-            font-weight: 500 !important;
+            font-weight: 600 !important;
             letter-spacing: 0.01em !important;
             text-transform: uppercase !important;
             border-bottom: 1px solid var(--hf-border) !important;
@@ -577,17 +579,21 @@ def apply_design_system() -> None:
     )
 
 
-def render_topbar() -> None:
+def render_topbar(user_name: str = "") -> None:
     """Render the compact utility bar shown above every workspace page."""
-    current_theme = st.session_state.get("theme", "light")
+    display_name = escape(user_name or "Alex Rivera")
+    initials = "".join(part[0].upper() for part in display_name.split()[:2]) or "AR"
+    search_icon = get_icon("search", size=16, color="var(--hf-text-secondary)")
+    bell_icon = get_icon("bell", size=18, color="var(--hf-text-secondary)")
+
     st.markdown(
-        """
+        f"""
         <div class="hf-shell-topbar">
-            <div class="hf-shell-search">⌕&nbsp;&nbsp; Search candidates, jobs, or reports...</div>
+            <div class="hf-shell-search">{search_icon} Search candidates, jobs, or reports...</div>
             <div class="hf-shell-actions">
-                <span class="hf-shell-icon" title="Notifications">🔔</span>
+                <span class="hf-shell-icon-btn" title="Notifications">{bell_icon}</span>
                 <span class="hf-shell-user">
-                    <span class="hf-shell-avatar">AR</span>Alex Rivera
+                    <span class="hf-shell-avatar">{initials}</span>{display_name}
                 </span>
             </div>
         </div>
@@ -599,6 +605,6 @@ def render_topbar() -> None:
 def render_page_header(title: str, description: str, section: str = "") -> None:
     """Render a page heading matching HireFlow design standards (24px bold title + gray subtitle)."""
     if section:
-        st.markdown(f'<div class="hf-breadcrumb">Dashboard &gt; {section}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="hf-page-title">{title}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="hf-page-subtitle">{description}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="hf-breadcrumb">Dashboard &gt; {escape(section)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="hf-page-title">{escape(title)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="hf-page-subtitle">{escape(description)}</div>', unsafe_allow_html=True)
